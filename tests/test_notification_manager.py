@@ -394,7 +394,7 @@ def test_build_change_reporting_can_be_switched_off():
     "status,expected",
     [
         (PortalStatus.CLOSED, "NOT ACCEPTING NEW APPLICATIONS"),
-        (PortalStatus.OPEN, "NEW APPLICATIONS OPEN"),
+        (PortalStatus.OPEN, "APPLICATIONS OPEN"),
     ],
 )
 def test_telegram_text_states_the_status_plainly(status, expected):
@@ -407,3 +407,37 @@ def test_opening_telegram_text_links_the_official_portal():
     actions, _ = plan(PortalStatus.OPEN, settled(PortalStatus.CLOSED))
 
     assert "https://pmsuryaghar.gov.in/" in actions.telegram_text
+
+
+def test_opening_telegram_text_links_straight_to_the_application_form():
+    """The thing to click at 3am is the form, not the marketing homepage."""
+    actions, _ = plan(PortalStatus.OPEN, settled(PortalStatus.CLOSED))
+
+    assert "https://consumer.pmsuryaghar.gov.in/consumer/#/login" in actions.telegram_text
+
+
+def test_opening_telegram_text_leads_with_the_alarm_and_the_verdict():
+    actions, _ = plan(PortalStatus.OPEN, settled(PortalStatus.CLOSED))
+    first_line = actions.telegram_text.splitlines()[0]
+
+    assert first_line.startswith("\U0001f6a8")
+    assert "APPLICATIONS OPEN" in first_line
+
+
+def test_opening_telegram_text_stays_short_enough_to_read_on_a_lock_screen():
+    actions, _ = plan(PortalStatus.OPEN, settled(PortalStatus.CLOSED))
+
+    assert len(actions.telegram_text) < 500, actions.telegram_text
+
+
+def test_timestamps_are_labelled_ist_not_a_raw_utc_offset():
+    actions, _ = plan(PortalStatus.OPEN, settled(PortalStatus.CLOSED))
+
+    assert "23 Dec 2026, 10:00 IST" in actions.telegram_text
+    assert actions.whatsapp_verified_at == "23 Dec 2026, 10:00 IST"
+
+
+def test_opening_telegram_text_still_carries_an_audit_trail():
+    actions, _ = plan(PortalStatus.OPEN, settled(PortalStatus.CLOSED))
+
+    assert "main.AAA.js" in actions.telegram_text

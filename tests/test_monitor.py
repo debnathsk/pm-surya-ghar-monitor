@@ -179,7 +179,7 @@ def test_closed_to_open_alerts_on_both_channels(settings, tmp_path):
 
     assert report.status is PortalStatus.OPEN
     assert len(telegram.sent) == 1
-    assert "NEW APPLICATIONS OPEN" in telegram.sent[0]
+    assert "APPLICATIONS OPEN" in telegram.sent[0]
     assert len(whatsapp.sent) == 1
 
 

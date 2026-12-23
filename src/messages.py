@@ -6,16 +6,27 @@ rules that decide when something is sent.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 PORTAL_URL = "https://pmsuryaghar.gov.in/"
 CONSUMER_URL = "https://consumer.pmsuryaghar.gov.in/consumer/#/login"
 
 
+IST_OFFSET = timedelta(hours=5, minutes=30)
+
+
 def format_timestamp(moment: datetime) -> str:
-    """e.g. '23 Dec 2026, 10:05 IST'."""
-    label = moment.strftime("%Z") or "IST"
+    """e.g. '23 Dec 2026, 10:05 IST'.
+
+    A bare ``timezone(timedelta(hours=5, minutes=30))`` has no name, so
+    ``%Z`` renders it as 'UTC+05:30'. Indian Standard Time is the only zone
+    this monitor ever reports in, so name it explicitly.
+    """
+    if moment.utcoffset() == IST_OFFSET:
+        label = "IST"
+    else:
+        label = moment.strftime("%Z") or moment.strftime("%z") or "UTC"
     return f"{moment.strftime('%d %b %Y, %H:%M')} {label}"
 
 
@@ -53,22 +64,20 @@ def open_status(now: datetime, evidence: dict[str, Any], next_update_minutes: in
 
 
 def opening_alert(now: datetime, evidence: dict[str, Any]) -> str:
-    signals = ", ".join(evidence.get("closure_signals") or []) or "none"
+    """The one message that matters. Verdict first, link second, proof last.
+
+    Deliberately short: this arrives as a lock screen notification, and the
+    first two lines are all you may see before deciding to act.
+    """
     return (
-        "\U0001f6a8 PM SURYA GHAR \u2013 NEW APPLICATIONS OPEN!\n\n"
-        "The official portal is now accepting NEW consumer applications.\n\n"
-        "Status: OPEN\n"
-        f"Verified at: {format_timestamp(now)}\n\n"
-        "You can now proceed with your application.\n\n"
-        "Official Portal:\n"
-        f"{PORTAL_URL}\n\n"
-        "Apply directly:\n"
+        "\U0001f6a8 PM SURYA GHAR: APPLICATIONS OPEN \U0001f6a8\n\n"
+        "THE PORTAL IS NOW ACCEPTING NEW CONSUMER APPLICATIONS.\n\n"
+        f"VERIFIED: {format_timestamp(now)}\n\n"
+        "APPLY NOW \u2014 SLOTS ARE LIMITED:\n"
         f"{CONSUMER_URL}\n\n"
-        "Please verify your eligibility and complete your application as soon "
-        "as possible.\n\n"
-        f"\u2014\nDetection evidence: no closure notice on either host "
-        f"(remaining closure signals: {signals}); registration form reachable; "
-        f"front end build {evidence.get('build_fingerprint')}."
+        f"Portal: {PORTAL_URL}\n"
+        f"\u2014\nProof: no closure notice on either host; registration form "
+        f"live; build {evidence.get('build_fingerprint')}."
     )
 
 
