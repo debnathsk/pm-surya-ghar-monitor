@@ -148,6 +148,7 @@ class AvailabilityDetector:
             "menu_rendered": self._menu_rendered(obs.home),
             "build_fingerprint": obs.home.build_fingerprint,
             "application_count": obs.home.dashboard.get("applicationCount"),
+            "installation_count": obs.home.dashboard.get("installationCount"),
             "household_count": obs.home.dashboard.get("houseHoldNumber"),
         }
 

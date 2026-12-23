@@ -14,7 +14,13 @@ def test_the_shipped_config_file_loads():
     settings = Settings.load()
 
     assert settings.monitoring.home_url.startswith("https://pmsuryaghar.gov.in")
-    assert settings.telegram.periodic_interval_minutes == 30
+    assert settings.telegram.periodic_interval_minutes == 10
+
+
+def test_the_shipped_config_repeats_the_opening_alert_fifty_times():
+    settings = Settings.load()
+
+    assert settings.telegram.opening_alert_repeat_count == 50
 
 
 def test_the_shipped_config_restricts_whatsapp_to_the_opening_event():

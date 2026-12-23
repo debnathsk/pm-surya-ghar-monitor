@@ -114,7 +114,11 @@ def build_monitor(settings, store, checker, telegram=None, whatsapp=None, now=No
     return Monitor(
         settings=settings,
         checker=checker,
-        notifications=NotificationManager(telegram, whatsapp),
+        # sleeper=lambda _s: None here is NotificationManager's own repeat
+        # pacing delay, not Monitor's. The shipped config repeats the
+        # opening alert 50 times; without this, these tests would really
+        # sleep ~49 seconds per opening-alert scenario.
+        notifications=NotificationManager(telegram, whatsapp, sleeper=lambda _s: None),
         store=store,
         clock=lambda: now or datetime(2026, 12, 23, 10, 0, tzinfo=IST),
         sleeper=lambda _s: None,
@@ -142,7 +146,7 @@ def test_a_second_closed_run_inside_the_interval_stays_silent(settings, tmp_path
 
     second, telegram, whatsapp = build_monitor(
         settings, store, FakeChecker(observation()),
-        now=datetime(2026, 12, 23, 10, 10, tzinfo=IST),
+        now=datetime(2026, 12, 23, 10, 5, tzinfo=IST),
     )
     second.run_once()
 
@@ -178,8 +182,10 @@ def test_closed_to_open_alerts_on_both_channels(settings, tmp_path):
     report = opening.run_once()
 
     assert report.status is PortalStatus.OPEN
-    assert len(telegram.sent) == 1
-    assert "APPLICATIONS OPEN" in telegram.sent[0]
+    # The opening alert repeats on Telegram per settings.telegram's shipped
+    # config (default 50) for redundancy; WhatsApp still fires exactly once.
+    assert len(telegram.sent) == settings.telegram.opening_alert_repeat_count
+    assert all("APPLICATIONS OPEN" in msg for msg in telegram.sent)
     assert len(whatsapp.sent) == 1
 
 
@@ -283,7 +289,7 @@ def test_a_whatsapp_outage_still_delivers_the_telegram_alert(settings, tmp_path)
     )
     opening.run_once()
 
-    assert len(telegram.sent) == 1
+    assert len(telegram.sent) == settings.telegram.opening_alert_repeat_count
     assert len(whatsapp.sent) == 1
 
 
@@ -299,7 +305,7 @@ def test_a_whatsapp_exception_cannot_escape_the_run(settings, tmp_path):
     report = opening.run_once()
 
     assert report.status is PortalStatus.OPEN
-    assert len(telegram.sent) == 1
+    assert len(telegram.sent) == settings.telegram.opening_alert_repeat_count
 
 
 def test_a_failed_critical_alert_is_retried_on_the_next_run(settings, tmp_path):
@@ -308,12 +314,12 @@ def test_a_failed_critical_alert_is_retried_on_the_next_run(settings, tmp_path):
     build_monitor(
         settings, store, FakeChecker(observation(closed=False)),
         whatsapp=FakeWhatsApp(DeliveryResult(ok=False, detail="HTTP 500")),
-        now=datetime(2026, 12, 23, 10, 10, tzinfo=IST),
+        now=datetime(2026, 12, 23, 10, 2, tzinfo=IST),
     )[0].run_once()
 
     retry, telegram, whatsapp = build_monitor(
         settings, store, FakeChecker(observation(closed=False)),
-        now=datetime(2026, 12, 23, 10, 20, tzinfo=IST),
+        now=datetime(2026, 12, 23, 10, 4, tzinfo=IST),
     )
     retry.run_once()
 
@@ -358,13 +364,13 @@ def test_a_quiet_run_still_records_the_successful_check(settings, tmp_path):
 
     quiet, telegram, _ = build_monitor(
         settings, store, FakeChecker(observation()),
-        now=datetime(2026, 12, 23, 10, 10, tzinfo=IST),
+        now=datetime(2026, 12, 23, 10, 5, tzinfo=IST),
     )
     quiet.run_once()
 
     stored, _ = store.read()
     assert telegram.sent == []
-    assert stored.last_successful_check_at == "2026-12-23T10:10:00+05:30"
+    assert stored.last_successful_check_at == "2026-12-23T10:05:00+05:30"
 
 
 # --- 13. concurrency ---------------------------------------------------------

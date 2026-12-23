@@ -122,6 +122,7 @@ class Monitor:
             failure_threshold=self.settings.monitoring.failure_threshold,
             failure_cooldown_minutes=self.settings.telegram.failure_cooldown_minutes,
             notify_on_build_change=self.settings.telegram.notify_on_build_change,
+            opening_alert_repeat_count=self.settings.telegram.opening_alert_repeat_count,
         )
 
     # -- the run -----------------------------------------------------------
@@ -311,6 +312,7 @@ def build_monitor(settings: Settings, credentials: Credentials) -> Monitor:
             whatsapp,
             telegram_enabled=settings.telegram.enabled,
             whatsapp_enabled=settings.whatsapp.enabled,
+            repeat_delay_seconds=settings.telegram.opening_alert_repeat_delay_seconds,
         ),
         store=store,
     )

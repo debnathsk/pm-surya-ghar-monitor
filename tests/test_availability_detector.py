@@ -129,6 +129,23 @@ def test_open_result_records_the_signals_it_relied_on():
     assert result.evidence["build_fingerprint"] == "main.677b5b4f67c9eea8.js"
 
 
+def test_evidence_includes_all_three_scheme_counters_the_portal_itself_displays():
+    """The homepage's own dashboard shows Total Application, Total RTS
+    Installations and Household Benefitted side by side; the monitor should
+    be able to report all three, not just two of them."""
+    result = detect(make_observation(
+        dashboard={
+            "applicationCount": 9531102,
+            "houseHoldNumber": 7484395,
+            "installationCount": 6376568,
+        }
+    ))
+
+    assert result.evidence["application_count"] == 9531102
+    assert result.evidence["installation_count"] == 6376568
+    assert result.evidence["household_count"] == 7484395
+
+
 def test_unrelated_use_of_the_word_closed_does_not_report_closed():
     """Vendor registration being closed says nothing about consumer applications."""
     result = detect(

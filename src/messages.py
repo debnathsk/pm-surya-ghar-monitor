@@ -31,14 +31,21 @@ def format_timestamp(moment: datetime) -> str:
 
 
 def _counters(evidence: dict[str, Any]) -> str:
+    """The three scheme counters the portal's own homepage displays side by
+    side: Total Application, Total RTS Installations, Household Benefitted.
+    Labels match the portal's wording exactly, so this reads as "the same
+    numbers you'd see on the site", not a paraphrase."""
     applications = evidence.get("application_count")
+    installations = evidence.get("installation_count")
     households = evidence.get("household_count")
     if not applications:
         return ""
-    line = f"\nScheme counters: {applications:,} applications"
+    lines = [f"Total Application: {applications:,}"]
+    if installations:
+        lines.append(f"Total RTS Installations: {installations:,}")
     if households:
-        line += f", {households:,} households benefitted"
-    return line + "\n"
+        lines.append(f"Household Benefitted: {households:,}")
+    return "\n" + "\n".join(lines) + "\n"
 
 
 def closed_status(now: datetime, evidence: dict[str, Any], next_update_minutes: int) -> str:
@@ -76,6 +83,9 @@ def opening_alert(now: datetime, evidence: dict[str, Any]) -> str:
         "APPLY NOW \u2014 SLOTS ARE LIMITED:\n"
         f"{CONSUMER_URL}\n\n"
         f"Portal: {PORTAL_URL}\n"
+        # Context, not action: kept below the verdict and the apply link so
+        # the lock screen preview still leads with what to do.
+        f"{_counters(evidence)}"
         f"\u2014\nProof: no closure notice on either host; registration form "
         f"live; build {evidence.get('build_fingerprint')}."
     )
@@ -87,7 +97,8 @@ def closing_alert(now: datetime, evidence: dict[str, Any]) -> str:
         "\u26a0\ufe0f PM SURYA GHAR \u2013 APPLICATIONS CLOSED AGAIN\n\n"
         "The portal has stopped accepting new consumer applications.\n\n"
         "Status: CLOSED\n"
-        f"Detected at: {format_timestamp(now)}\n\n"
+        f"Detected at: {format_timestamp(now)}\n"
+        f"{_counters(evidence)}\n"
         f"Portal notice: {matched.strip()[:300]}"
     )
 

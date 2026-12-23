@@ -115,9 +115,9 @@ audited after the fact.
 |---|---|---|
 | First run, portal CLOSED | Yes | No |
 | First run, portal already OPEN | Yes | **Yes** |
-| CLOSED, every 30 min | Yes | No |
-| CLOSED → OPEN | Immediately | **Immediately** |
-| OPEN, every 30 min | Yes | No |
+| CLOSED, every ~10 min | Yes | No |
+| CLOSED → OPEN | **Immediately, repeated 50×** | **Immediately, once** |
+| OPEN, every ~10 min | Yes | No |
 | OPEN → CLOSED | Immediately | No |
 | UNKNOWN, below the failure threshold | Silent | No |
 | 3 consecutive UNKNOWN results | Yes (then 3 h cooldown) | No |
@@ -126,6 +126,27 @@ audited after the fact.
 
 The two channels are fully independent. A WhatsApp outage cannot stop the
 Telegram alert, and a Telegram outage cannot stop WhatsApp.
+
+### Why the opening alert repeats 50 times on Telegram
+
+This is the one message the entire system exists to deliver, and a single
+push notification is easy to miss: phone on silent, Do Not Disturb, a glance
+that lands a second too late. So instead of sending it once, the monitor
+sends it **50 times** on Telegram (`telegram.opening_alert_repeat_count` in
+`config/settings.yaml`), paced one message per second to stay clear of
+Telegram's per-chat flood limits.
+
+**WhatsApp is deliberately never repeated** — it stays at exactly one
+message. Two reasons: it is billed per message, so 50 sends is 50× the cost
+for no real benefit once the first one lands; and Meta's template/quality
+policies can flag or throttle a number that bursts the same template
+dozens of times in a few seconds. One WhatsApp message plus 50 Telegram
+messages is the balance this monitor ships with.
+
+The result is reported as `ok` the moment even one of the 50 gets through —
+the whole point is redundancy, so one delivered message means you were
+actually notified, and a few dropped sends alongside it should not make the
+run look like a failure.
 
 ### Duplicate alert prevention
 
@@ -411,7 +432,8 @@ Nothing more to do. The cron in `.github/workflows/monitor.yml` fires every
 10 minutes from then on.
 
 To confirm it is alive: the Actions tab should show runs appearing, and you
-should get a Telegram status update every 30 minutes.
+should get a Telegram status update roughly every 10 minutes - in practice,
+on every successful check.
 
 ---
 
@@ -457,8 +479,10 @@ worth knowing about:
 | `monitoring.failure_threshold` | `3` | Consecutive UNKNOWN results before a failure alert. |
 | `monitoring.page_retries` | `2` | Retries per page load, with exponential backoff. |
 | `monitoring.reverify_open` | `true` | Confirm a new opening with a second page load. |
-| `telegram.periodic_interval_minutes` | `30` | Routine status cadence. |
+| `telegram.periodic_interval_minutes` | `10` | Routine status cadence. Matches `monitoring.interval_minutes`, so in practice every successful check sends one. |
 | `telegram.failure_cooldown_minutes` | `180` | Silence after a failure alert. |
+| `telegram.opening_alert_repeat_count` | `50` | How many times the opening alert is sent on Telegram. WhatsApp is never repeated, regardless of this value. |
+| `telegram.opening_alert_repeat_delay_seconds` | `1.0` | Pause between each repeat, to stay clear of Telegram's flood limits. |
 | `telegram.notify_on_build_change` | `true` | Heads-up when the portal front end is redeployed. Set `false` if it gets noisy. |
 | `whatsapp.enabled` | `true` | Set `false` to run Telegram-only. |
 | `state.backend` | `github` | `local` for a plain file. |
@@ -529,8 +553,8 @@ machine running it. On a Mac that means no checks while it sleeps; on a free
 cloud VM it means your checks stop if the provider reclaims the instance.
 Oracle's Always Free tier can reclaim idle Arm capacity, so if the Telegram
 updates go quiet, check the runner before suspecting the code. The monitor
-cannot alert you that it is itself down — that is what the 30-minute status
-heartbeat is for: silence is the signal.
+cannot alert you that it is itself down — that is what the status heartbeat
+is for: silence is the signal.
 
 **A browser is mandatory.** The site is an Angular SPA whose HTML shell is
 5.7 KB of `<app-root></app-root>`, so there is no lightweight `requests` path.
@@ -555,9 +579,9 @@ exact moment the portal reopens, that run reports UNKNOWN and the alert waits
 for the next one. This is deliberate: a delayed alert is recoverable, a false
 one is not.
 
-**The 30-minute update can drift.** Periodic updates are sent on the first
-check at or after the interval, so with cron jitter expect 30–45 minutes
-rather than exactly 30.
+**The periodic update can drift.** It is sent on the first check at or after
+the interval, so with cron jitter and the self-hosted runner's own startup
+overhead, expect "roughly every 10 minutes" rather than exactly 10.
 
 **Build-change notices can be chatty.** The portal front end is redeployed
 reasonably often — the fingerprint changed from `main.677b5b4f67c9eea8.js` to

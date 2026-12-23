@@ -19,7 +19,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import Enum
-from typing import Any
+from typing import Any, Callable
 
 from . import messages
 from .models import CheckResult, PortalStatus
@@ -45,6 +45,17 @@ class NotificationRules:
     failure_threshold: int = 3
     failure_cooldown_minutes: int = 180
     notify_on_build_change: bool = True
+    # How many times to send the Telegram opening alert. This is the single
+    # most important message the monitor ever sends, so the shipped config
+    # repeats it rather than risk one dropped notification being the only
+    # one you see. Default here is 1 so existing NotificationRules objects
+    # built without this argument (most tests) are unaffected; the real
+    # production value (50) lives in config.py / settings.yaml.
+    #
+    # WhatsApp is deliberately NOT repeated: it is billed per message and
+    # governed by Meta's template/quality policies, so sending it dozens of
+    # times automatically risks the number being rate-limited or flagged.
+    opening_alert_repeat_count: int = 1
 
 
 @dataclass
@@ -53,6 +64,7 @@ class PlannedNotifications:
 
     events: list[NotificationEvent] = field(default_factory=list)
     telegram_text: str | None = None
+    telegram_repeat: int = 1
     whatsapp_verified_at: str | None = None
 
     @property
@@ -153,7 +165,7 @@ def _plan_known(
         new_state.last_status_since = now.isoformat()
         new_state.last_periodic_notification_at = now.isoformat()
         if result.status is PortalStatus.OPEN:
-            _arm_opening_alert(result, new_state, now, plan, parts)
+            _arm_opening_alert(result, new_state, now, plan, parts, rules)
         else:
             plan.events.append(NotificationEvent.INITIAL_STATUS)
             parts.append(messages.initial_status(now, status, result.evidence, interval))
@@ -162,7 +174,7 @@ def _plan_known(
         new_state.last_status_since = now.isoformat()
         new_state.last_periodic_notification_at = now.isoformat()
         if result.status is PortalStatus.OPEN:
-            _arm_opening_alert(result, new_state, now, plan, parts)
+            _arm_opening_alert(result, new_state, now, plan, parts, rules)
         else:
             plan.events.append(NotificationEvent.CLOSING_ALERT)
             parts.append(messages.closing_alert(now, result.evidence))
@@ -202,12 +214,14 @@ def _arm_opening_alert(
     now: datetime,
     plan: PlannedNotifications,
     parts: list[str],
+    rules: NotificationRules,
 ) -> None:
     """Raise the critical alert, unless this open episode was already announced."""
     if new_state.open_alert_episode:
         return
     plan.events.append(NotificationEvent.OPENING_ALERT)
     parts.append(messages.opening_alert(now, result.evidence))
+    plan.telegram_repeat = max(1, rules.opening_alert_repeat_count)
     plan.whatsapp_verified_at = messages.format_timestamp(now)
     new_state.last_open_alert_at = now.isoformat()
     new_state.open_alert_episode = f"{now.isoformat()}-{uuid.uuid4().hex[:8]}"
@@ -265,18 +279,26 @@ class NotificationManager:
         whatsapp: WhatsAppNotifier,
         telegram_enabled: bool = True,
         whatsapp_enabled: bool = True,
+        repeat_delay_seconds: float = 1.0,
+        sleeper: Callable[[float], None] | None = None,
     ) -> None:
         self._telegram = telegram
         self._whatsapp = whatsapp
         self._telegram_enabled = telegram_enabled
         self._whatsapp_enabled = whatsapp_enabled
+        self._repeat_delay_seconds = repeat_delay_seconds
+        if sleeper is None:
+            import time
+
+            sleeper = time.sleep
+        self._sleep = sleeper
 
     def dispatch(self, plan: PlannedNotifications) -> DispatchReport:
         report = DispatchReport()
 
         if plan.telegram_text is not None:
             if self._telegram_enabled:
-                report.telegram = self._telegram.send(plan.telegram_text)
+                report.telegram = self._send_telegram(plan.telegram_text, plan.telegram_repeat)
             else:
                 report.telegram = DeliveryResult(
                     ok=False, detail="Telegram disabled in configuration", skipped=True
@@ -300,3 +322,40 @@ class NotificationManager:
                 )
 
         return report
+
+    def _send_telegram(self, text: str, repeat: int) -> DeliveryResult:
+        """Send once, or several times for redundancy on the opening alert.
+
+        A single send returns its DeliveryResult unmodified, so every other
+        message type (periodic updates, closing alerts, failure alerts)
+        behaves exactly as before. Repeats are paced with a delay between
+        sends to stay well clear of Telegram's per-chat flood limits; each
+        individual send still has its own retry/backoff inside
+        TelegramNotifier for transient failures.
+
+        The aggregate is "ok" if at least one repeat got through: the point
+        of repeating is redundancy, so one delivered message means you were
+        actually notified, and the run should not be flagged as a failure.
+        """
+        repeat = max(1, repeat)
+        if repeat == 1:
+            return self._telegram.send(text)
+
+        successes = 0
+        total_attempts = 0
+        last_failure_detail = ""
+
+        for attempt in range(repeat):
+            result = self._telegram.send(text)
+            total_attempts += result.attempts
+            if result.ok:
+                successes += 1
+            elif result.detail:
+                last_failure_detail = result.detail
+            if attempt < repeat - 1:
+                self._sleep(self._repeat_delay_seconds)
+
+        detail = f"delivered {successes}/{repeat} times"
+        if successes < repeat and last_failure_detail:
+            detail += f"; last failure: {last_failure_detail}"
+        return DeliveryResult(ok=successes > 0, detail=detail, attempts=total_attempts)

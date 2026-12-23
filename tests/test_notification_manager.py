@@ -387,6 +387,87 @@ def test_build_change_reporting_can_be_switched_off():
     assert actions.events == []
 
 
+# --- opening alert repeat count ---------------------------------------------
+# The opening alert is the single message this whole system exists to
+# deliver. To make sure one dropped notification isn't the only chance you
+# get, it can be sent multiple times on Telegram. WhatsApp is deliberately
+# excluded: it is billed per message and governed by Meta's template/quality
+# policies, so repeating it automatically is not safe.
+
+
+def test_opening_alert_requests_the_configured_telegram_repeat_count():
+    rules = NotificationRules(
+        periodic_interval_minutes=30, failure_threshold=3,
+        failure_cooldown_minutes=180, notify_on_build_change=True,
+        opening_alert_repeat_count=50,
+    )
+
+    actions, _ = plan_notifications(result(PortalStatus.OPEN), MonitorState(), NOW, rules)
+
+    assert actions.telegram_repeat == 50
+
+
+def test_first_run_already_open_also_requests_the_repeat_count():
+    rules = NotificationRules(
+        periodic_interval_minutes=30, failure_threshold=3,
+        failure_cooldown_minutes=180, notify_on_build_change=True,
+        opening_alert_repeat_count=50,
+    )
+
+    actions, _ = plan_notifications(result(PortalStatus.OPEN), MonitorState(), NOW, rules)
+
+    assert NotificationEvent.OPENING_ALERT in actions.events
+    assert actions.telegram_repeat == 50
+
+
+def test_routine_updates_never_repeat_the_telegram_message():
+    rules = NotificationRules(
+        periodic_interval_minutes=30, failure_threshold=3,
+        failure_cooldown_minutes=180, notify_on_build_change=True,
+        opening_alert_repeat_count=50,
+    )
+    state_in = settled(PortalStatus.CLOSED, last_periodic_minutes_ago=31)
+
+    actions, _ = plan_notifications(result(PortalStatus.CLOSED), state_in, NOW, rules)
+
+    assert actions.telegram_repeat == 1
+
+
+def test_closing_alert_never_repeats_the_telegram_message():
+    rules = NotificationRules(
+        periodic_interval_minutes=30, failure_threshold=3,
+        failure_cooldown_minutes=180, notify_on_build_change=True,
+        opening_alert_repeat_count=50,
+    )
+
+    actions, _ = plan_notifications(
+        result(PortalStatus.CLOSED), settled(PortalStatus.OPEN, last_periodic_minutes_ago=1),
+        NOW, rules,
+    )
+
+    assert actions.telegram_repeat == 1
+
+
+def test_the_whatsapp_opening_alert_is_still_only_sent_once_regardless_of_telegram_repeat():
+    rules = NotificationRules(
+        periodic_interval_minutes=30, failure_threshold=3,
+        failure_cooldown_minutes=180, notify_on_build_change=True,
+        opening_alert_repeat_count=50,
+    )
+
+    actions, _ = plan_notifications(result(PortalStatus.OPEN), MonitorState(), NOW, rules)
+
+    assert actions.whatsapp_verified_at is not None
+    # whatsapp_verified_at being set once is the entire contract for that
+    # channel; dispatch() (tested separately) never loops on it.
+
+
+def test_default_repeat_count_is_one_so_existing_rule_objects_are_unaffected():
+    actions, _ = plan(PortalStatus.OPEN, MonitorState())  # RULES has no explicit repeat count
+
+    assert actions.telegram_repeat == 1
+
+
 # --- message content --------------------------------------------------------
 
 
@@ -401,6 +482,96 @@ def test_telegram_text_states_the_status_plainly(status, expected):
     actions, _ = plan(status, MonitorState())
 
     assert expected in actions.telegram_text
+
+
+def test_periodic_status_message_shows_all_three_scheme_counters():
+    """The portal's own homepage shows Total Application, Total RTS
+    Installations and Household Benefitted side by side; the recurring
+    status update should carry all three, matching the portal's own labels."""
+    actions, _ = plan(
+        result(
+            PortalStatus.CLOSED,
+            application_count=9531102,
+            installation_count=6376568,
+            household_count=7484395,
+        ),
+        MonitorState(),
+    )
+
+    assert "Total Application: 9,531,102" in actions.telegram_text
+    assert "Total RTS Installations: 6,376,568" in actions.telegram_text
+    assert "Household Benefitted: 7,484,395" in actions.telegram_text
+
+
+ALL_THREE_COUNTERS = dict(
+    application_count=9614017,
+    installation_count=6403652,
+    household_count=7513613,
+)
+COUNTER_LINES = (
+    "Total Application: 9,614,017",
+    "Total RTS Installations: 6,403,652",
+    "Household Benefitted: 7,513,613",
+)
+
+
+def test_opening_alert_shows_all_three_scheme_counters():
+    actions, _ = plan(
+        result(PortalStatus.OPEN, **ALL_THREE_COUNTERS), settled(PortalStatus.CLOSED)
+    )
+
+    assert NotificationEvent.OPENING_ALERT in actions.events
+    for line in COUNTER_LINES:
+        assert line in actions.telegram_text
+
+
+def test_closing_alert_shows_all_three_scheme_counters():
+    actions, _ = plan(
+        result(PortalStatus.CLOSED, **ALL_THREE_COUNTERS),
+        settled(PortalStatus.OPEN, last_periodic_minutes_ago=1),
+    )
+
+    assert NotificationEvent.CLOSING_ALERT in actions.events
+    for line in COUNTER_LINES:
+        assert line in actions.telegram_text
+
+
+def test_first_run_already_open_alert_shows_all_three_scheme_counters():
+    actions, _ = plan(result(PortalStatus.OPEN, **ALL_THREE_COUNTERS), MonitorState())
+
+    for line in COUNTER_LINES:
+        assert line in actions.telegram_text
+
+
+def test_opening_alert_with_counters_still_fits_a_lock_screen_budget():
+    actions, _ = plan(
+        result(PortalStatus.OPEN, **ALL_THREE_COUNTERS), settled(PortalStatus.CLOSED)
+    )
+
+    assert len(actions.telegram_text) < 600, len(actions.telegram_text)
+
+
+def test_opening_alert_keeps_the_verdict_and_apply_link_ahead_of_the_counters():
+    """Counters are context. They must not push the action off the lock screen."""
+    actions, _ = plan(
+        result(PortalStatus.OPEN, **ALL_THREE_COUNTERS), settled(PortalStatus.CLOSED)
+    )
+    text = actions.telegram_text
+
+    assert text.index("APPLICATIONS OPEN") < text.index("Total Application")
+    assert text.index("consumer.pmsuryaghar.gov.in") < text.index("Total Application")
+
+
+def test_alerts_omit_a_counter_the_portal_did_not_return_rather_than_printing_none():
+    actions, _ = plan(
+        result(PortalStatus.OPEN, application_count=9614017, installation_count=None,
+               household_count=None),
+        settled(PortalStatus.CLOSED),
+    )
+
+    assert "Total Application: 9,614,017" in actions.telegram_text
+    assert "None" not in actions.telegram_text
+    assert "Total RTS Installations" not in actions.telegram_text
 
 
 def test_opening_telegram_text_links_the_official_portal():

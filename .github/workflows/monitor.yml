@@ -25,6 +25,14 @@ on:
     # Every 10 minutes. On a self-hosted runner this fires far more reliably
     # than on GitHub-hosted ones, but GitHub still queues schedules on a
     # best-effort basis, so treat it as "about every 10 minutes".
+    #
+    # In practice this has not fired at all so far on this repo (see
+    # docs/self-hosted-runner.md). A launchd timer on the same Mac
+    # (scripts/install-launchd.sh) now runs the monitor independently of
+    # this trigger, so the check happens regardless of whether GitHub's
+    # scheduler ever catches up. The two cannot collide destructively: the
+    # state store's compare-and-swap write already protects against
+    # overlapping runs from any source.
     - cron: "*/10 * * * *"
   workflow_dispatch:
     inputs:

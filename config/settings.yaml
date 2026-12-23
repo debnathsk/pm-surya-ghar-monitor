@@ -39,7 +39,9 @@ monitoring:
 notifications:
   telegram:
     enabled: true
-    periodic_interval_minutes: 30
+    # Matches monitoring.interval_minutes, so in practice every successful
+    # check sends a status update rather than waiting out a longer interval.
+    periodic_interval_minutes: 10
     notify_on_status_change: true
     notify_on_failures: true
     # Telegram-only heads-up when the portal front end is redeployed. The
@@ -48,6 +50,16 @@ notifications:
     notify_on_build_change: true
     # Minutes of silence after a failure alert before another one is allowed.
     failure_cooldown_minutes: 180
+    # The opening alert matters more than every other message combined, so
+    # it is sent this many times rather than risk one dropped notification
+    # being the only chance you get to see it. Paced 1 message/second to
+    # stay clear of Telegram's per-chat flood limits (~50 extra seconds in
+    # the worst case). WhatsApp is deliberately NEVER repeated: it is
+    # billed per message and governed by Meta's template/quality policies,
+    # so sending the same template dozens of times in a burst risks the
+    # number being rate-limited or flagged.
+    opening_alert_repeat_count: 50
+    opening_alert_repeat_delay_seconds: 1.0
 
   whatsapp:
     enabled: true

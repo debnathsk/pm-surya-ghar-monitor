@@ -37,11 +37,17 @@ class MonitoringSettings:
 @dataclass
 class TelegramSettings:
     enabled: bool = True
-    periodic_interval_minutes: int = 30
+    periodic_interval_minutes: int = 10
     notify_on_status_change: bool = True
     notify_on_failures: bool = True
     notify_on_build_change: bool = True
     failure_cooldown_minutes: int = 180
+    # The opening alert is sent this many times, to make sure one dropped
+    # notification is not the only chance you get to see it. WhatsApp is
+    # never repeated: it is billed per message and governed by Meta's
+    # template/quality policies.
+    opening_alert_repeat_count: int = 50
+    opening_alert_repeat_delay_seconds: float = 1.0
 
 
 @dataclass
