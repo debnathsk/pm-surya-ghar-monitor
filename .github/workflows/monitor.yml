@@ -25,7 +25,12 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    # Pinned, not ubuntu-latest. When ubuntu-latest moved to 26.04, Playwright
+    # refused to install browser dependencies for it:
+    #   "ERROR: Playwright does not support chromium on ubuntu26.04-x64"
+    # A monitor that must keep running for months should not inherit the next
+    # image bump. Revisit when Playwright supports a newer LTS.
+    runs-on: ubuntu-24.04
     # Worst case: 2 page loads x 2 attempts x 75 s, plus a re-verification
     # pass, plus dependency setup.
     timeout-minutes: 15
