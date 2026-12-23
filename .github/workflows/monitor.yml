@@ -1,10 +1,30 @@
 name: PM Surya Ghar availability monitor
 
+# ---------------------------------------------------------------------------
+# This workflow MUST run on a self-hosted runner located in India.
+#
+# pmsuryaghar.gov.in geo-blocks non-Indian traffic at the CDN. A GitHub-hosted
+# runner receives, verbatim:
+#
+#   403 ERROR - The request could not be satisfied.
+#   The Amazon CloudFront distribution is configured to block access from
+#   your country.
+#
+# Reproduce it any time with the "Portal diagnostics" workflow. GitHub-hosted
+# runners are in US Azure regions and cannot be relocated on any free plan,
+# so the runner has to be ours. Setup: docs/self-hosted-runner.md
+#
+# SECURITY: this job runs on your own machine, so it must never execute code
+# from a fork. It is deliberately triggered only by `schedule` and
+# `workflow_dispatch`, never by `pull_request`. Keep it that way, and keep
+# tests.yml on GitHub-hosted runners.
+# ---------------------------------------------------------------------------
+
 on:
   schedule:
-    # Every 10 minutes. GitHub does NOT guarantee the minute: scheduled
-    # workflows are queued on a best-effort basis and are routinely delayed,
-    # especially on the hour. Expect 10-20 minutes between checks in practice.
+    # Every 10 minutes. On a self-hosted runner this fires far more reliably
+    # than on GitHub-hosted ones, but GitHub still queues schedules on a
+    # best-effort basis, so treat it as "about every 10 minutes".
     - cron: "*/10 * * * *"
   workflow_dispatch:
     inputs:
@@ -14,60 +34,41 @@ on:
         default: false
 
 permissions:
-  # Only what the state branch needs. No packages, no actions, no id-token.
+  # Only what the state branch needs.
   contents: write
 
 concurrency:
   # Never cancel a run in flight: a cancelled run could drop a claimed alert.
-  # Queue instead, so at most one run talks to the state branch at a time.
   group: pmsg-monitor
   cancel-in-progress: false
 
 jobs:
   check:
-    # Pinned, not ubuntu-latest. When ubuntu-latest moved to 26.04, Playwright
-    # refused to install browser dependencies for it:
-    #   "ERROR: Playwright does not support chromium on ubuntu26.04-x64"
-    # A monitor that must keep running for months should not inherit the next
-    # image bump. Revisit when Playwright supports a newer LTS.
-    runs-on: ubuntu-24.04
-    # Worst case: 2 page loads x 2 attempts x 75 s, plus a re-verification
-    # pass, plus dependency setup.
+    # The label is applied when you register the runner. It is OS-agnostic on
+    # purpose, so the same workflow runs on an Indian VM or on a Mac at home.
+    runs-on: [self-hosted, pmsg-india]
     timeout-minutes: 15
 
     steps:
       - name: Check out the monitor
         uses: actions/checkout@v5
 
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements.txt
-
-      - name: Install Python dependencies
-        run: pip install --no-input -r requirements.txt
-
-      # The browser is ~110 MB. Caching it turns a ~45 s download into a
-      # cache restore on every run after the first.
-      - name: Restore cached browser
-        id: browser-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
-
-      - name: Install Chromium
-        if: steps.browser-cache.outputs.cache-hit != 'true'
-        run: python -m playwright install --with-deps chromium
-
-      - name: Install Chromium system dependencies
-        if: steps.browser-cache.outputs.cache-hit == 'true'
-        run: python -m playwright install-deps chromium
+      - name: Ensure the Python environment
+        # The virtualenv lives outside the workspace because actions/checkout
+        # runs `git clean -ffdx`, which would delete it from the repo
+        # directory on every run. Both installs below are no-ops once
+        # satisfied, so a steady-state run costs a couple of seconds.
+        run: |
+          set -euo pipefail
+          VENV="$HOME/.pmsg-venv"
+          if [ ! -x "$VENV/bin/python" ]; then
+            python3 -m venv "$VENV"
+            "$VENV/bin/pip" install --quiet --upgrade pip
+          fi
+          "$VENV/bin/pip" install --quiet -r requirements.txt
+          "$VENV/bin/python" -m playwright install chromium
 
       - name: Run the availability check
-        id: monitor
         env:
           # GitHub masks these in logs; src/logger.py scrubs them again.
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -75,17 +76,16 @@ jobs:
           WHATSAPP_ACCESS_TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN }}
           WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
           WHATSAPP_RECIPIENT_NUMBER: ${{ secrets.WHATSAPP_RECIPIENT_NUMBER }}
-          # The built-in token is enough for the monitor-state branch.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           PYTHONUNBUFFERED: "1"
         run: |
           set -o pipefail
+          ARGS=""
           if [ "${{ inputs.check_only }}" = "true" ]; then
-            python -m src.monitor --check-only | tee run-report.json
-          else
-            python -m src.monitor | tee run-report.json
+            ARGS="--check-only"
           fi
+          "$HOME/.pmsg-venv/bin/python" -m src.monitor $ARGS | tee run-report.json
 
       - name: Summarise the run
         if: always()

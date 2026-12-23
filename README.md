@@ -8,7 +8,13 @@ Applications"*.
 Telegram gets every status update. WhatsApp gets exactly one message, ever:
 the portal opening.
 
-Runs on GitHub Actions at no infrastructure cost.
+Runs on GitHub Actions, on a self-hosted runner, at no infrastructure cost.
+
+> **The runner must be in India.** `pmsuryaghar.gov.in` geo-blocks non-Indian
+> traffic at CloudFront, so GitHub-hosted runners get a flat `403` and can
+> never monitor it. This is confirmed, not theoretical - see
+> [Where it runs](#where-it-runs). Everything else about the design is
+> unaffected.
 
 ---
 
@@ -18,6 +24,7 @@ Runs on GitHub Actions at no infrastructure cost.
 - [What it cannot tell you](#what-it-cannot-tell-you)
 - [How it decides](#how-it-decides)
 - [Notification rules](#notification-rules)
+- [Where it runs](#where-it-runs)
 - [Architecture](#architecture)
 - [Deployment](#deployment)
   - [1. Create the repository](#1-create-the-repository)
@@ -136,6 +143,59 @@ The one thing claim-first can lose is a message whose send fails after the
 claim succeeded. For the critical WhatsApp alert that is handled explicitly:
 `whatsapp_open_alert_pending` stays set until a send actually succeeds, so the
 next run retries the WhatsApp leg **without** resending the Telegram message.
+
+## Where it runs
+
+The portal is behind Amazon CloudFront with a geographic restriction. From a
+GitHub-hosted runner, both hosts answer:
+
+```
+403 ERROR
+The request could not be satisfied.
+The Amazon CloudFront distribution is configured to block access from your country.
+```
+
+That is a deliberate access control, so routing around it with a proxy or a
+VPN is out of scope. GitHub-hosted runners are in US Azure regions and cannot
+be relocated on any free plan, so the runner has to be yours and it has to be
+in India.
+
+`monitor.yml` therefore targets `runs-on: [self-hosted, pmsg-india]`. Two
+supported ways to provide that, both free:
+
+| | Where | 24x7? |
+|---|---|---|
+| **A** | An Oracle Cloud **Always Free** Arm VM in **Mumbai** or **Hyderabad** | Yes |
+| **B** | Your own Mac, as a runner or straight from launchd | Only while it is awake |
+
+Full setup for both, including the one-time browser dependency install and
+the runner service, is in
+[`docs/self-hosted-runner.md`](docs/self-hosted-runner.md).
+
+The detection logic, the state branch, the concurrency guard and both
+notification channels are identical either way. Only the executing machine
+changes.
+
+### A note on self-hosted runners and visibility
+
+GitHub advises using self-hosted runners only with private repositories,
+because anyone can fork a public repo and open a pull request whose code your
+machine would then execute.
+
+`monitor.yml` is triggered only by `schedule` and `workflow_dispatch`, neither
+of which a fork can trigger, and `tests.yml` - the only workflow listening to
+`pull_request` - runs on GitHub-hosted runners. **Do not add `pull_request` to
+any workflow that targets `self-hosted`.**
+
+Since the monitor no longer consumes GitHub-hosted minutes, the original
+reason for making this repository public is gone, and self-hosted minutes are
+free and unlimited on private repos too. Going private costs nothing and
+removes the risk outright:
+
+```bash
+gh repo edit <owner>/pm-surya-ghar-monitor --visibility private \
+  --accept-visibility-change-consequences
+```
 
 ## Architecture
 
@@ -282,11 +342,21 @@ Telegram alone is fully functional. Skip this and set
 Nothing else is needed. No credential belongs in `config/settings.yaml`, and
 there is no code path that reads one from there.
 
-### 5. Verify with a manual run
+### 5. Set up the India runner
 
-This is the step that proves the thing works. A green unit suite says nothing
-about whether AWS WAF likes GitHub's runner IP addresses, and I could not test
-that from outside Actions.
+**This is the step without which nothing works.** Follow
+[`docs/self-hosted-runner.md`](docs/self-hosted-runner.md), then confirm the
+runner shows as **Idle** under **Settings → Actions → Runners**.
+
+Before registering it, verify the machine can actually reach the portal:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://pmsuryaghar.gov.in/
+```
+
+`200` means go ahead. `403` means that machine is not in India.
+
+### 6. Verify with a manual run
 
 **Step 1 — a dry run that sends nothing and writes nothing.**
 
@@ -335,7 +405,7 @@ opening.
 from [`docs/whatsapp-template.md`](docs/whatsapp-template.md). This is the only
 way to know the template is approved and the token works.
 
-### 6. Let the schedule take over
+### 7. Let the schedule take over
 
 Nothing more to do. The cron in `.github/workflows/monitor.yml` fires every
 10 minutes from then on.
@@ -399,8 +469,10 @@ Changing the schedule means editing the `cron` in the workflow, not this file.
 
 | Item | Cost |
 |---|---|
-| GitHub Actions, public repository | **₹0.** Standard runners are free with no minute cap on public repos. |
-| GitHub Actions cache (browser) | **₹0.** Within the 10 GB per-repo allowance; the Chromium cache is well under 1 GB. |
+| GitHub Actions, self-hosted runner | **₹0.** Self-hosted minutes are free and unlimited on public *and* private repos. |
+| The runner machine, option A | **₹0.** Oracle Cloud Always Free Arm VM in Mumbai or Hyderabad, free indefinitely rather than a 12-month trial. |
+| The runner machine, option B | **₹0.** Your own Mac, plus a little electricity. |
+| `tests.yml` on GitHub-hosted runners | **₹0.** ~30 s per push, against 2,000 free minutes a month even when private. |
 | Repository storage | **₹0.** The state branch is a few KB. |
 | Playwright, Python, every dependency | **₹0.** Open source. |
 | Telegram Bot API | **₹0.** No charge, no template approval, no sending allowance to worry about. |
@@ -431,10 +503,11 @@ not zero, and the setup effort is real. Telegram stays primary for a reason.
 
 ### GitHub Actions limits worth knowing
 
-- **Public repositories get unlimited standard-runner minutes.** Private ones
-  do not: the free tier is 2,000 minutes a month, and at ~90 seconds per run
-  every 10 minutes this would consume roughly 6,500 minutes a month. Keep the
-  repo public.
+- **Self-hosted runner minutes are never metered**, on any repository
+  visibility. The 2,000-minute free tier applies only to GitHub-hosted
+  runners, which this monitor no longer uses for checks. At ~90 seconds every
+  10 minutes, a GitHub-hosted schedule would have consumed roughly 6,500
+  minutes a month, so this is just as well.
 - **Scheduled workflows are best-effort.** GitHub queues them and routinely
   delays them, worst of all on the hour when everyone's crons collide. A
   `*/10` schedule realistically means a check every 10–20 minutes. This is
@@ -450,15 +523,19 @@ not zero, and the setup effort is real. Telegram stays primary for a reason.
 
 ## Known limitations
 
-**The runner might be blocked.** `consumer.pmsuryaghar.gov.in` sits behind
-CloudFront with AWS WAF, which returns `403 Request blocked` to anything that
-does not look like a browser. Headless Chromium from an Indian residential IP
-passes cleanly. Whether it passes from a GitHub runner in Azure's US regions I
-could not test from outside Actions — that is what
-[step 5](#5-verify-with-a-manual-run) is for. If it is blocked, every check
-returns UNKNOWN and you will get a failure alert instead of status updates.
-The fallback is to run the same code on a free-tier always-on host or a
-machine at home; `--state-backend local` and a cron entry is all it takes.
+**It only works from India, and that is now a hard dependency.** CloudFront
+geo-blocks the portal, so the monitor is only as reliable as the Indian
+machine running it. On a Mac that means no checks while it sleeps; on a free
+cloud VM it means your checks stop if the provider reclaims the instance.
+Oracle's Always Free tier can reclaim idle Arm capacity, so if the Telegram
+updates go quiet, check the runner before suspecting the code. The monitor
+cannot alert you that it is itself down — that is what the 30-minute status
+heartbeat is for: silence is the signal.
+
+**A browser is mandatory.** The site is an Angular SPA whose HTML shell is
+5.7 KB of `<app-root></app-root>`, so there is no lightweight `requests` path.
+Each check launches Chromium, which is why the runner needs ~1 GB free and a
+few seconds of CPU.
 
 **Detection is national, not per-state.** The closure banner is a single
 national notice on every page for every visitor, and DISCOM selection happens

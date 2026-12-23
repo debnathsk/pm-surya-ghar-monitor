@@ -151,7 +151,21 @@ would see the national banner change, which is still the right trigger for
 
 ## 5. Technical restrictions found
 
-1. **WAF blocks non-browser clients.** `curl` against
+0. **The portal is geo-restricted to India.** Confirmed from a GitHub-hosted
+   runner on 2026-12-23: both hosts return
+
+   ```
+   403 ERROR - The request could not be satisfied.
+   The Amazon CloudFront distribution is configured to block access from your country.
+   ```
+
+   This was not visible during the original research, which ran from an Indian
+   residential IP. It is the single most consequential finding for deployment:
+   the monitor must execute from inside India, which rules out GitHub-hosted
+   runners entirely. See `docs/self-hosted-runner.md`. Reproduce with the
+   "Portal diagnostics" workflow.
+
+1. **WAF also blocks non-browser clients.** `curl` against
    `consumer.pmsuryaghar.gov.in` returns CloudFront `403 Request blocked`,
    while headless Chromium gets `200`. The apex domain tolerates `curl` for
    static files but the APIs do not.
