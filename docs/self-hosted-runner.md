@@ -115,13 +115,69 @@ It now survives reboots. Check it appears as **Idle** under
 Works today and costs nothing, but only while the machine is awake, so it is a
 stopgap rather than 24×7 monitoring. Two ways:
 
-### B1. As a self-hosted runner
+### B1. As a self-hosted runner (what is installed today)
 
 Same as above, but choose **macOS / arm64** on the runner page and use
-`--labels pmsg-india`. Then:
+`--labels pmsg-india`.
+
+**`./svc.sh install` is broken for some accounts.** It builds the LaunchAgent
+with `sed` using `/` as the delimiter while substituting a path, so any home
+directory containing characters it does not escape fails with:
+
+```
+sed: 1: "s/{{User}}/...": bad flag in substitute command: 'n'
+Failed: failed to create replacement temp file
+```
+
+Write the agent yourself instead. After `./config.sh` has registered the
+runner:
 
 ```bash
-cd ~/actions-runner && ./svc.sh install && ./svc.sh start
+RUNNER_DIR="$HOME/actions-runner"
+LABEL="actions.runner.<owner>-pm-surya-ghar-monitor.<runner-name>"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+LOGDIR="$HOME/Library/Logs/$LABEL"
+mkdir -p "$HOME/Library/LaunchAgents" "$LOGDIR"
+
+cat > "$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$LABEL</string>
+  <key>ProgramArguments</key>
+  <array><string>$RUNNER_DIR/bin/runsvc.sh</string></array>
+  <key>WorkingDirectory</key><string>$RUNNER_DIR</string>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>$LOGDIR/stdout.log</string>
+  <key>StandardErrorPath</key><string>$LOGDIR/stderr.log</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>SessionCreate</key><true/>
+</dict>
+</plist>
+EOF
+
+plutil -lint "$PLIST"
+launchctl bootstrap "gui/$(id -u)" "$PLIST"
+launchctl enable "gui/$(id -u)/$LABEL"
+```
+
+`KeepAlive` restarts the listener if it dies; `RunAtLoad` starts it at login.
+The explicit `PATH` matters: a launchd service does **not** inherit your shell
+environment, and without `/opt/homebrew/bin` the workflow would find macOS's
+system Python 3.9 instead of 3.12.
+
+Check it with:
+
+```bash
+launchctl list | grep actions.runner
+tail -f "$HOME/Library/Logs/$LABEL/stdout.log"
 ```
 
 Everything else — secrets, state branch, logs, the Actions UI — behaves

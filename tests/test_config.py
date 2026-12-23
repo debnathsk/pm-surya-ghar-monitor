@@ -88,6 +88,23 @@ def test_no_credential_is_read_from_the_yaml_file():
     assert raw is None or "token" not in str(raw).lower()
 
 
+def test_logs_go_to_stderr_so_stdout_stays_pure_json():
+    """The workflow tees stdout into run-report.json and parses it.
+
+    Interleaving log lines with the report made that artifact invalid JSON.
+    """
+    import sys
+
+    from src.logger import configure
+
+    logger = configure("INFO", ())
+
+    streams = [h.stream for h in logger.handlers if hasattr(h, "stream")]
+    assert streams, "configure() attached no stream handler"
+    assert all(s is sys.stderr for s in streams)
+    assert sys.stdout not in streams
+
+
 def test_log_records_have_secret_values_stripped():
     log_filter = RedactingFilter(("supersecrettoken",))
     record = logging.LogRecord(

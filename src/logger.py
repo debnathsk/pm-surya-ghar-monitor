@@ -44,7 +44,9 @@ def configure(level: str = "INFO", secrets: tuple[str, ...] = ()) -> logging.Log
     root.setLevel(getattr(logging, level.upper(), logging.INFO))
     root.propagate = False
 
-    handler = logging.StreamHandler(sys.stdout)
+    # stderr, not stdout: the workflow tees stdout into run-report.json and
+    # parses it, so log lines on stdout would corrupt that artifact.
+    handler = logging.StreamHandler(sys.stderr)
     handler.setFormatter(
         logging.Formatter("%(asctime)s %(levelname)-7s %(name)s: %(message)s")
     )
