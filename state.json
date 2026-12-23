@@ -5,34 +5,36 @@
   "last_error_alert_at": null,
   "last_evidence": {
     "announcements_count": 29,
-    "application_count": 9614017,
-    "build_fingerprint": "main.7807b3287934c56d.js",
+    "application_count": null,
+    "build_fingerprint": null,
     "closure_signals": [
-      "home_marquee",
       "consumer_marquee",
       "announcements"
     ],
     "consumer_error": null,
     "consumer_reachable": true,
-    "home_error": null,
-    "home_reachable": true,
-    "household_count": 7513613,
-    "installation_count": 6403652,
+    "home_error": "TimeoutError: Page.wait_for_function: Timeout 75000ms exceeded.",
+    "home_reachable": false,
+    "household_count": null,
+    "installation_count": null,
     "matched_text": [
-      "Portal is now closed for accepting new Applications. Once the slots are available, notification will be published.",
       "Portal is now closed for accepting new Applications. Once the slots are available, notification will be published.",
       "PMSG:MBY PM Surya Ghar Muft Bijli Yojana: New applications paused, MNRE taking steps to remove stagnant applications to provide space for applicants. <a href=\"https://www.pib.gov.in/PressReleasePage.aspx?PRID=2351419&V=8&reg=48&lang=2\" target=\"_blank\">Click here</a>",
       "Portal is now closed for accepting new Applications. Once the slots are available, notification will be published."
     ],
-    "menu_rendered": true,
-    "missing_markers": [],
+    "menu_rendered": false,
+    "missing_markers": [
+      "home_reachable",
+      "home_menu_rendered",
+      "dashboard_counters"
+    ],
     "registration_form_complete": true
   },
   "last_open_alert_at": null,
-  "last_periodic_notification_at": "2026-12-23T15:36:36.426154+05:30",
+  "last_periodic_notification_at": "2026-12-23T15:47:35.202884+05:30",
   "last_status": "CLOSED",
   "last_status_since": "2026-12-23T11:17:10.135634+05:30",
-  "last_successful_check_at": "2026-12-23T15:36:36.426154+05:30",
+  "last_successful_check_at": "2026-12-23T15:47:35.202884+05:30",
   "open_alert_episode": null,
   "schema_version": 1,
   "whatsapp_open_alert_pending": false,
