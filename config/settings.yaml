@@ -1,0 +1,77 @@
+# PM Surya Ghar availability monitor - behaviour configuration.
+#
+# No credentials belong in this file. Every secret is read from the
+# environment, which GitHub Actions populates from repository secrets.
+
+monitoring:
+  # GitHub Actions cron cannot guarantee the minute it fires. This value is
+  # only used for wording in messages; the real cadence lives in monitor.yml.
+  interval_minutes: 10
+
+  # The SPA can take 20 s+ to hydrate when the portal is under load, and a
+  # too-tight timeout turns ordinary slowness into a false UNKNOWN.
+  request_timeout_seconds: 75
+
+  # Consecutive UNKNOWN results before a Telegram failure alert is sent.
+  failure_threshold: 3
+
+  # Per page load, inside a single run. Kept at 1 deliberately: with a 75 s
+  # timeout, two attempts per page is already a 5 minute worst case, and
+  # the next scheduled run is only 10 minutes away.
+  page_retries: 1
+  retry_base_delay_seconds: 5
+
+  # A candidate OPEN result is re-checked in a fresh browser context before
+  # the critical alert fires. Both readings must agree.
+  reverify_open: true
+  reverify_delay_seconds: 20
+
+  urls:
+    home: "https://pmsuryaghar.gov.in/"
+    consumer_login: "https://consumer.pmsuryaghar.gov.in/consumer/#/login"
+
+  # A real, current desktop UA. The portal sits behind AWS WAF and serves a
+  # 403 to obvious non-browser clients; this is an ordinary browser visit.
+  user_agent: >-
+    Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36
+    (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36
+
+notifications:
+  telegram:
+    enabled: true
+    periodic_interval_minutes: 30
+    notify_on_status_change: true
+    notify_on_failures: true
+    # Telegram-only heads-up when the portal front end is redeployed. The
+    # closure banner is compiled into the bundle, so a redeploy is the only
+    # way it can disappear.
+    notify_on_build_change: true
+    # Minutes of silence after a failure alert before another one is allowed.
+    failure_cooldown_minutes: 180
+
+  whatsapp:
+    enabled: true
+    notify_on:
+      - closed_to_open
+    # Must match an APPROVED template in your Meta Business account.
+    # See docs/whatsapp-template.md for the exact body to submit.
+    template_name: "pmsg_applications_open"
+    template_language: "en"
+    # If the template is missing or unapproved, try a plain text message.
+    # That only succeeds inside a 24-hour customer service window, but it
+    # costs nothing to attempt and may save the one alert that matters.
+    allow_plain_text_fallback: true
+
+state:
+  # "github" uses the Contents API on the branch below (what the workflow
+  # does). "local" uses a plain file, for running on your own machine.
+  backend: "github"
+  branch: "monitor-state"
+  path: "state.json"
+  local_path: ".state/state.json"
+  # Retries when another concurrent run wins the compare-and-swap.
+  write_retries: 3
+
+logging:
+  level: "INFO"
+  timezone: "Asia/Kolkata"

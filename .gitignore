@@ -1,0 +1,28 @@
+# Virtualenvs
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local monitor state (the real state lives on the monitor-state branch)
+.state/
+state.json
+local-state.json
+
+# Research captures: scripts are tracked, bulky binary output is not
+research/out/*.png
+research/out/*.dom.html
+
+# Never commit credentials
+.env
+*.pem
+
+# OS
+.DS_Store

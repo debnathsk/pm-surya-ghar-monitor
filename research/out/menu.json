@@ -1,0 +1,162 @@
+[
+  {
+    "label": "Home",
+    "id": "pn_id_4_0",
+    "href": "#/"
+  },
+  {
+    "label": "What Is New",
+    "id": "pn_id_4_1",
+    "href": "#/what-is-new"
+  },
+  {
+    "label": "Consumer",
+    "id": "pn_id_4_2",
+    "href": null
+  },
+  {
+    "label": "Benefits",
+    "id": "pn_id_4_2_0",
+    "href": "#/benefits"
+  },
+  {
+    "label": "Registered vendors",
+    "id": "pn_id_4_2_1",
+    "href": "#/registered-vendors"
+  },
+  {
+    "label": "Financing Options",
+    "id": "pn_id_4_2_2",
+    "href": "#/consumer-financing-options"
+  },
+  {
+    "label": "How to Apply",
+    "id": "pn_id_4_2_3",
+    "href": "#/consumer-how-to-apply"
+  },
+  {
+    "label": "Apply Now",
+    "id": "pn_id_4_2_4",
+    "href": null
+  },
+  {
+    "label": "Vendor",
+    "id": "pn_id_4_3",
+    "href": null
+  },
+  {
+    "label": "How to Register",
+    "id": "pn_id_4_3_0",
+    "href": "#/vendor-registration-process"
+  },
+  {
+    "label": "Financing Options",
+    "id": "pn_id_4_3_1",
+    "href": "#/vendor-financing-options"
+  },
+  {
+    "label": "Download PMSG:MBY Logo",
+    "id": "pn_id_4_3_2",
+    "href": null
+  },
+  {
+    "label": "List of Deactivated Vendors",
+    "id": "pn_id_4_3_3",
+    "href": "#/list-of-deactivated-vendors"
+  },
+  {
+    "label": "Discom",
+    "id": "pn_id_4_4",
+    "href": null
+  },
+  {
+    "label": "Relevant Guidelines",
+    "id": "pn_id_4_4_0",
+    "href": "#/discom-relevant-guidelines"
+  },
+  {
+    "label": "Roof",
+    "id": "pn_id_4_5",
+    "href": null
+  },
+  {
+    "label": "Rooftop Visualisation",
+    "id": "pn_id_4_5_0",
+    "href": "#/rooftop-visualisation"
+  },
+  {
+    "label": "Reports",
+    "id": "pn_id_4_6",
+    "href": null
+  },
+  {
+    "label": "State/UT-wise Progress (PMSG:MBY)",
+    "id": "pn_id_4_6_0",
+    "href": "#/state-ut-wise-progress"
+  },
+  {
+    "label": "State/UT-wise Month Wise Progress (PMSG:MBY)",
+    "id": "pn_id_4_6_1",
+    "href": "#/month-progression"
+  },
+  {
+    "label": "Government Building Solarization - Central Ministry",
+    "id": "pn_id_4_6_2",
+    "href": "#/govt-building-solarization-achievement"
+  },
+  {
+    "label": "Government Building Solarization - State/UT",
+    "id": "pn_id_4_6_3",
+    "href": "#/govt-building-solarization-achievement-state-ut"
+  },
+  {
+    "label": "Gallery",
+    "id": "pn_id_4_6_4",
+    "href": null
+  },
+  {
+    "label": "Photos",
+    "id": "pn_id_4_6_4_0",
+    "href": "#/gallery"
+  },
+  {
+    "label": "Capacity Building",
+    "id": "pn_id_4_7",
+    "href": "#/capacity-building"
+  },
+  {
+    "label": "More",
+    "id": "pn_id_4_8",
+    "href": null
+  },
+  {
+    "label": "Knowledge Center",
+    "id": "pn_id_4_8_0",
+    "href": null
+  },
+  {
+    "label": "User Manual",
+    "id": "pn_id_4_8_0_0",
+    "href": "#/knowledge-center/user-manual"
+  },
+  {
+    "label": "Scheme Guidelines",
+    "id": "pn_id_4_8_0_1",
+    "href": "#/knowledge-center/scheme-guidelines"
+  },
+  {
+    "label": "Vendor Registration Guide & Formats",
+    "id": "pn_id_4_8_0_2",
+    "href": "#/knowledge-center/agreement-format"
+  },
+  {
+    "label": "Training Videos",
+    "id": "pn_id_4_8_0_3",
+    "href": "#/knowledge-center/training-videos"
+  },
+  {
+    "label": "FAQs",
+    "id": "pn_id_4_8_1",
+    "href": "#/faq"
+  }
+]

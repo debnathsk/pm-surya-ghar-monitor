@@ -1,0 +1,22 @@
+{
+  "marquee": [
+    {
+      "text": "Portal is now closed for accepting new Applications. Once the slots are available, notification will be published.",
+      "parentStyle": "background-color: #ec942c; padding: 7px;"
+    }
+  ],
+  "sources": {
+    "https://pmsuryaghar.gov.in/5167.92faba11b89b4c8e.js": {
+      "status": 200,
+      "len": 10271990,
+      "where": 4739445,
+      "excerpt": "275\\u0275element(14,\"span\",13),p.\\u0275\\u0275elementEnd()(),p.\\u0275\\u0275elementStart(15,\"li\")(16,\"a\",14),p.\\u0275\\u0275element(17,\"span\",15),p.\\u0275\\u0275elementEnd()(),p.\\u0275\\u0275elementStart(18,\"li\")(19,\"a\",16),p.\\u0275\\u0275element(20,\"span\",17),p.\\u0275\\u0275elementEnd()()()()()()(),p.\\u0275\\u0275elementStart(21,\"div\",18)(22,\"div\",4)(23,\"div\",19)(24,\"marquee\",20),p.\\u0275\\u0275text(25,\" Portal is now closed for accepting new Applications. Once the slots are available, notification will be published. \"),p.\\u0275\\u0275elementEnd()()()(),p.\\u0275\\u0275elementStart(26,\"div\",21)(27,\"div\",4)(28,\"div\",22)(29,\"div\",23)(30,\"div\",24)(31,\"a\",25),p.\\u0275\\u0275element(32,\"img\",26),p.\\u0275\\u0275elementEnd()(),p.\\u0275\\u0275elementStart(33,\"div\",27),p.\\u0275\\u0275element(34,\"img\",28),p.\\u0275"
+    },
+    "https://pmsuryaghar.gov.in/authenticate/api/verifyAccess/website/api/announcements": {
+      "status": 200,
+      "len": 7722,
+      "where": 410,
+      "excerpt": "or registration for all categories (State, Multi-State and National) under PM Surya Ghar: Muft Bijli Yojana has been closed.\",\"PMSG:MBY PM Surya Ghar Muft Bijli Yojana: New applications paused, MNRE taking steps to remove stagnant applications to provide space for applicants. <a href=\\\"https://www.pib.gov.in/PressReleasePage.aspx?PRID=2351419&V=8&reg=48&lang=2\\\" target=\\\"_blank\\\">Click here</a>\",\"Portal is now closed for accepting new Applications. Once the slots are available, notification will be published.\",\"Call for proposal (CfP) for Innovative Distributed Energy Resource Management System (DERMS) Projects through DISCOMs under the Innovative Projects Component of PM Surya Ghar: Muft Bijli Yojana <br> NISE Page Link: <a href=\\\"https://nise.res.in/page/pmsg-derms-projects\\\" target=\\\"_b"
+    }
+  }
+}

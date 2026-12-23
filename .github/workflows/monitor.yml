@@ -1,0 +1,107 @@
+name: PM Surya Ghar availability monitor
+
+on:
+  schedule:
+    # Every 10 minutes. GitHub does NOT guarantee the minute: scheduled
+    # workflows are queued on a best-effort basis and are routinely delayed,
+    # especially on the hour. Expect 10-20 minutes between checks in practice.
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: "Report the status without touching state or notifying"
+        type: boolean
+        default: false
+
+permissions:
+  # Only what the state branch needs. No packages, no actions, no id-token.
+  contents: write
+
+concurrency:
+  # Never cancel a run in flight: a cancelled run could drop a claimed alert.
+  # Queue instead, so at most one run talks to the state branch at a time.
+  group: pmsg-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # Worst case: 2 page loads x 2 attempts x 75 s, plus a re-verification
+    # pass, plus dependency setup.
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out the monitor
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: pip install --no-input -r requirements.txt
+
+      # The browser is ~110 MB. Caching it turns a ~45 s download into a
+      # cache restore on every run after the first.
+      - name: Restore cached browser
+        id: browser-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+
+      - name: Install Chromium
+        if: steps.browser-cache.outputs.cache-hit != 'true'
+        run: python -m playwright install --with-deps chromium
+
+      - name: Install Chromium system dependencies
+        if: steps.browser-cache.outputs.cache-hit == 'true'
+        run: python -m playwright install-deps chromium
+
+      - name: Run the availability check
+        id: monitor
+        env:
+          # GitHub masks these in logs; src/logger.py scrubs them again.
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WHATSAPP_ACCESS_TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN }}
+          WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+          WHATSAPP_RECIPIENT_NUMBER: ${{ secrets.WHATSAPP_RECIPIENT_NUMBER }}
+          # The built-in token is enough for the monitor-state branch.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          set -o pipefail
+          if [ "${{ inputs.check_only }}" = "true" ]; then
+            python -m src.monitor --check-only | tee run-report.json
+          else
+            python -m src.monitor | tee run-report.json
+          fi
+
+      - name: Summarise the run
+        if: always()
+        run: |
+          {
+            echo "## PM Surya Ghar check"
+            echo
+            if [ -f run-report.json ]; then
+              echo '```json'
+              cat run-report.json
+              echo '```'
+            else
+              echo "The monitor produced no report. See the step log above."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the run report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: run-report.json
+          retention-days: 7
+          if-no-files-found: ignore

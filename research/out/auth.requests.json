@@ -1,0 +1,106 @@
+[
+  {
+    "method": "POST",
+    "url": "https://pmsuryaghar.gov.in/authenticate/OAuth/t/g",
+    "headers": {
+      "sec-ch-ua-platform": "\"macOS\"",
+      "referer": "https://pmsuryaghar.gov.in/",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "accept": "application/json, text/plain, */*",
+      "sec-ch-ua": "\"HeadlessChrome\";v=\"161\", \"Chromium\";v=\"161\", \"Not;A=Brand\";v=\"24\"",
+      "content-type": "application/x-www-form-urlencoded",
+      "sec-ch-ua-mobile": "?0"
+    },
+    "post_data": "crd=[REDACTED-CLIENT-CREDENTIAL-BLOB]"
+  },
+  {
+    "method": "GET",
+    "url": "https://pmsuryaghar.gov.in/authenticate/api/verifyAccess/website/api/discom/getStateDistrict",
+    "headers": {
+      "x-ts": "[REDACTED]",
+      "authorization": "Bearer [REDACTED-JWT]",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "referer": "https://pmsuryaghar.gov.in/",
+      "sec-ch-ua": "\"HeadlessChrome\";v=\"161\", \"Chromium\";v=\"161\", \"Not;A=Brand\";v=\"24\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "accept": "application/json, text/plain, */*"
+    },
+    "post_data": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://pmsuryaghar.gov.in/authenticate/api/verifyAccess/website/api/announcements",
+    "headers": {
+      "x-ts": "[REDACTED]",
+      "authorization": "Bearer [REDACTED-JWT]",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "referer": "https://pmsuryaghar.gov.in/",
+      "sec-ch-ua": "\"HeadlessChrome\";v=\"161\", \"Chromium\";v=\"161\", \"Not;A=Brand\";v=\"24\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "accept": "application/json, text/plain, */*"
+    },
+    "post_data": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://pmsuryaghar.gov.in/authenticate/api/verifyAccess/website/api/dashboard/details",
+    "headers": {
+      "x-ts": "[REDACTED]",
+      "authorization": "Bearer [REDACTED-JWT]",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "referer": "https://pmsuryaghar.gov.in/",
+      "sec-ch-ua": "\"HeadlessChrome\";v=\"161\", \"Chromium\";v=\"161\", \"Not;A=Brand\";v=\"24\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "accept": "application/json, text/plain, */*"
+    },
+    "post_data": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://pmsuryaghar.gov.in/authenticate/api/verifyAccess/website/api/dashboard/info?stateId=NT",
+    "headers": {
+      "x-ts": "[REDACTED]",
+      "authorization": "Bearer [REDACTED-JWT]",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "referer": "https://pmsuryaghar.gov.in/",
+      "sec-ch-ua": "\"HeadlessChrome\";v=\"161\", \"Chromium\";v=\"161\", \"Not;A=Brand\";v=\"24\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "accept": "application/json, text/plain, */*"
+    },
+    "post_data": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://pmsuryaghar.gov.in/authenticate/api/verifyAccess/website/api/WhatsNewNotification/getNotificationList",
+    "headers": {
+      "x-ts": "[REDACTED]",
+      "authorization": "Bearer [REDACTED-JWT]",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "referer": "https://pmsuryaghar.gov.in/",
+      "sec-ch-ua": "\"HeadlessChrome\";v=\"161\", \"Chromium\";v=\"161\", \"Not;A=Brand\";v=\"24\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "accept": "application/json, text/plain, */*"
+    },
+    "post_data": ""
+  },
+  {
+    "method": "GET",
+    "url": "https://pmsuryaghar.gov.in/authenticate/api/verifyAccess/website/translator/cache/fetch-lang-content/en",
+    "headers": {
+      "x-ts": "[REDACTED]",
+      "authorization": "Bearer [REDACTED-JWT]",
+      "sec-ch-ua-platform": "\"macOS\"",
+      "referer": "https://pmsuryaghar.gov.in/",
+      "sec-ch-ua": "\"HeadlessChrome\";v=\"161\", \"Chromium\";v=\"161\", \"Not;A=Brand\";v=\"24\"",
+      "sec-ch-ua-mobile": "?0",
+      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "accept": "application/json, text/plain, */*"
+    },
+    "post_data": ""
+  }
+]

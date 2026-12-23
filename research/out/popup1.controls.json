@@ -1,0 +1,425 @@
+[
+  {
+    "tag": "BUTTON",
+    "type": "button",
+    "text": "Contact Registered Vendors",
+    "name": null,
+    "placeholder": null,
+    "href": null,
+    "disabled": false
+  },
+  {
+    "tag": "BUTTON",
+    "type": "button",
+    "text": "Grievance",
+    "name": null,
+    "placeholder": null,
+    "href": null,
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Home",
+    "name": null,
+    "placeholder": null,
+    "href": "#/",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "What Is New",
+    "name": null,
+    "placeholder": null,
+    "href": "#/what-is-new",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Consumer",
+    "name": null,
+    "placeholder": null,
+    "href": null,
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Benefits",
+    "name": null,
+    "placeholder": null,
+    "href": "#/benefits",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Registered vendors",
+    "name": null,
+    "placeholder": null,
+    "href": "#/registered-vendors",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Financing Options",
+    "name": null,
+    "placeholder": null,
+    "href": "#/consumer-financing-options",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "How to Apply",
+    "name": null,
+    "placeholder": null,
+    "href": "#/consumer-how-to-apply",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Apply Now",
+    "name": null,
+    "placeholder": null,
+    "href": null,
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Vendor",
+    "name": null,
+    "placeholder": null,
+    "href": null,
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "How to Register",
+    "name": null,
+    "placeholder": null,
+    "href": "#/vendor-registration-process",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Financing Options",
+    "name": null,
+    "placeholder": null,
+    "href": "#/vendor-financing-options",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Download PMSG:MBY Logo",
+    "name": null,
+    "placeholder": null,
+    "href": null,
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "List of Deactivated Vendors",
+    "name": null,
+    "placeholder": null,
+    "href": "#/list-of-deactivated-vendors",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Discom",
+    "name": null,
+    "placeholder": null,
+    "href": null,
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Relevant Guidelines",
+    "name": null,
+    "placeholder": null,
+    "href": "#/discom-relevant-guidelines",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Roof",
+    "name": null,
+    "placeholder": null,
+    "href": null,
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Rooftop Visualisation",
+    "name": null,
+    "placeholder": null,
+    "href": "#/rooftop-visualisation",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Reports",
+    "name": null,
+    "placeholder": null,
+    "href": null,
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "State/UT-wise Progress (PMSG:MBY)",
+    "name": null,
+    "placeholder": null,
+    "href": "#/state-ut-wise-progress",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "State/UT-wise Month Wise Progress (PMSG:MBY)",
+    "name": null,
+    "placeholder": null,
+    "href": "#/month-progression",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Government Building Solarization - Central Ministry",
+    "name": null,
+    "placeholder": null,
+    "href": "#/govt-building-solarization-achievement",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Government Building Solarization - State/UT",
+    "name": null,
+    "placeholder": null,
+    "href": "#/govt-building-solarization-achievement-state-ut",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Gallery",
+    "name": null,
+    "placeholder": null,
+    "href": null,
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Photos",
+    "name": null,
+    "placeholder": null,
+    "href": "#/gallery",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Capacity Building",
+    "name": null,
+    "placeholder": null,
+    "href": "#/capacity-building",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "More",
+    "name": null,
+    "placeholder": null,
+    "href": null,
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Knowledge Center",
+    "name": null,
+    "placeholder": null,
+    "href": null,
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "User Manual",
+    "name": null,
+    "placeholder": null,
+    "href": "#/knowledge-center/user-manual",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Scheme Guidelines",
+    "name": null,
+    "placeholder": null,
+    "href": "#/knowledge-center/scheme-guidelines",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Vendor Registration Guide & Formats",
+    "name": null,
+    "placeholder": null,
+    "href": "#/knowledge-center/agreement-format",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Training Videos",
+    "name": null,
+    "placeholder": null,
+    "href": "#/knowledge-center/training-videos",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "FAQs",
+    "name": null,
+    "placeholder": null,
+    "href": "#/faq",
+    "disabled": false
+  },
+  {
+    "tag": "INPUT",
+    "type": null,
+    "text": "",
+    "name": null,
+    "placeholder": "Enter Mobile Number",
+    "href": null,
+    "disabled": false
+  },
+  {
+    "tag": "INPUT",
+    "type": null,
+    "text": "",
+    "name": null,
+    "placeholder": "Enter Captcha",
+    "href": null,
+    "disabled": false
+  },
+  {
+    "tag": "INPUT",
+    "type": "checkbox",
+    "text": "undefined",
+    "name": null,
+    "placeholder": null,
+    "href": null,
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "guidelines",
+    "name": null,
+    "placeholder": null,
+    "href": "https://pmsuryaghar.gov.in/#/knowledge-center/scheme-guidelines",
+    "disabled": false
+  },
+  {
+    "tag": "BUTTON",
+    "type": null,
+    "text": "Verify",
+    "name": null,
+    "placeholder": null,
+    "href": null,
+    "disabled": true
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Privacy Policy",
+    "name": null,
+    "placeholder": null,
+    "href": "#/privacy-policy",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Copyright Policy",
+    "name": null,
+    "placeholder": null,
+    "href": "#/copyright-policy",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Hyperlinking Policy",
+    "name": null,
+    "placeholder": null,
+    "href": "#/hyperlinking-policy",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Privacy Policy For Mobile",
+    "name": null,
+    "placeholder": null,
+    "href": "#/privacy-policy-mobile",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Terms & Conditions",
+    "name": null,
+    "placeholder": null,
+    "href": "#/terms-and-conditions",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Developer",
+    "name": null,
+    "placeholder": null,
+    "href": "https://avionsoftware.in/",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Contact us @Toll Free Number 15555",
+    "name": null,
+    "placeholder": null,
+    "href": "tel:+15555",
+    "disabled": false
+  },
+  {
+    "tag": "A",
+    "type": null,
+    "text": "Portal managed by Ministry of New and Renewable Energy, Government of India. Des",
+    "name": null,
+    "placeholder": null,
+    "href": "https://avionsoftware.in/",
+    "disabled": false
+  }
+]

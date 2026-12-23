@@ -1,0 +1,514 @@
+[
+  {
+    "tag": "BUTTON",
+    "text": "Contact Registered Vendors",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-button p-component p-button-outlined"
+  },
+  {
+    "tag": "BUTTON",
+    "text": "Grievance",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-button p-component p-button-outlined"
+  },
+  {
+    "tag": "A",
+    "text": "Home",
+    "href": "#/",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted p-menuitem-link-active"
+  },
+  {
+    "tag": "A",
+    "text": "What Is New",
+    "href": "#/what-is-new",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Consumer",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Benefits",
+    "href": "#/benefits",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Registered vendors",
+    "href": "#/registered-vendors",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Financing Options",
+    "href": "#/consumer-financing-options",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "How to Apply",
+    "href": "#/consumer-how-to-apply",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Apply Now",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Vendor",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "How to Register",
+    "href": "#/vendor-registration-process",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Financing Options",
+    "href": "#/vendor-financing-options",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Download PMSG:MBY Logo",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "List of Deactivated Vendors",
+    "href": "#/list-of-deactivated-vendors",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Discom",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Relevant Guidelines",
+    "href": "#/discom-relevant-guidelines",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Roof",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Rooftop Visualisation",
+    "href": "#/rooftop-visualisation",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Reports",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "State/UT-wise Progress (PMSG:MBY)",
+    "href": "#/state-ut-wise-progress",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "State/UT-wise Month Wise Progress (PMSG:MBY)",
+    "href": "#/month-progression",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Government Building Solarization - Central Ministry",
+    "href": "#/govt-building-solarization-achievement",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Government Building Solarization - State/UT",
+    "href": "#/govt-building-solarization-achievement-state-ut",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Gallery",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Photos",
+    "href": "#/gallery",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Capacity Building",
+    "href": "#/capacity-building",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "More",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Knowledge Center",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "User Manual",
+    "href": "#/knowledge-center/user-manual",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Scheme Guidelines",
+    "href": "#/knowledge-center/scheme-guidelines",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Vendor Registration Guide & Formats",
+    "href": "#/knowledge-center/agreement-format",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Training Videos",
+    "href": "#/knowledge-center/training-videos",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "FAQs",
+    "href": "#/faq",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-menuitem-link ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "Click here",
+    "href": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2351419&V=8&reg=48&lang=2",
+    "routerLink": null,
+    "disabled": false,
+    "cls": ""
+  },
+  {
+    "tag": "A",
+    "text": "View More",
+    "href": "#/what-is-new",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "text-underline view-more-link-desktop"
+  },
+  {
+    "tag": "A",
+    "text": "22\nDec\n\nPublic Notice -OM - Rationalization of application timelines and phased ",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "19\nDec\n\nPublic Notice -PMSG:MBY PM Surya Ghar Muft Bijli Yojana: New application",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "24\nNov\n\nPublic Notice -Implementation of phased archiving of inactive applicatio",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "24\nNov\n\nPublic Notice -Call for proposal (CfP) for Innovative Distributed Energy",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "5\nOct\n\nPublic Notice -Do\u2019s and Don\u2019ts in Submission of Defect Rectification Proo",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "ng-star-inserted"
+  },
+  {
+    "tag": "A",
+    "text": "View More",
+    "href": "#/what-is-new",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "text-underline view-more-link-mobile"
+  },
+  {
+    "tag": "A",
+    "text": "savings",
+    "href": "#",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "link-blue"
+  },
+  {
+    "tag": "A",
+    "text": "vendors",
+    "href": "#",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "link-blue"
+  },
+  {
+    "tag": "A",
+    "text": "Button",
+    "href": "#",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "link-blue"
+  },
+  {
+    "tag": "A",
+    "text": "QR code",
+    "href": "#",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "link-blue"
+  },
+  {
+    "tag": "A",
+    "text": "Let's Go",
+    "href": "https://xr.flamapp.com/?ad=dPNGtGRwUHDG",
+    "routerLink": null,
+    "disabled": false,
+    "cls": ""
+  },
+  {
+    "tag": "BUTTON",
+    "text": "Let's Go",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-button p-component go-button"
+  },
+  {
+    "tag": "A",
+    "text": "savings",
+    "href": "#",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "link-blue"
+  },
+  {
+    "tag": "A",
+    "text": "vendors",
+    "href": "#",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "link-blue"
+  },
+  {
+    "tag": "A",
+    "text": "Button",
+    "href": "#",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "link-blue"
+  },
+  {
+    "tag": "A",
+    "text": "QR code",
+    "href": "#",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "link-blue"
+  },
+  {
+    "tag": "A",
+    "text": "Let's Go",
+    "href": "https://xr.flamapp.com/?ad=dPNGtGRwUHDG",
+    "routerLink": null,
+    "disabled": false,
+    "cls": ""
+  },
+  {
+    "tag": "BUTTON",
+    "text": "Let's Go",
+    "href": null,
+    "routerLink": null,
+    "disabled": false,
+    "cls": "p-ripple p-element p-button p-component go-button"
+  },
+  {
+    "tag": "A",
+    "text": "https://pmsuryaghar.gov.in/",
+    "href": "https://pmsuryaghar.gov.in/#/",
+    "routerLink": null,
+    "disabled": false,
+    "cls": ""
+  },
+  {
+    "tag": "A",
+    "text": "https://pmsuryaghar.gov.in/",
+    "href": "https://pmsuryaghar.gov.in/#/",
+    "routerLink": null,
+    "disabled": false,
+    "cls": ""
+  },
+  {
+    "tag": "A",
+    "text": "Privacy Policy",
+    "href": "#/privacy-policy",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "inline-flex align-items-center"
+  },
+  {
+    "tag": "A",
+    "text": "Copyright Policy",
+    "href": "#/copyright-policy",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "inline-flex align-items-center"
+  },
+  {
+    "tag": "A",
+    "text": "Hyperlinking Policy",
+    "href": "#/hyperlinking-policy",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "inline-flex align-items-center"
+  },
+  {
+    "tag": "A",
+    "text": "Privacy Policy For Mobile",
+    "href": "#/privacy-policy-mobile",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "inline-flex align-items-center"
+  },
+  {
+    "tag": "A",
+    "text": "Terms & Conditions",
+    "href": "#/terms-and-conditions",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "inline-flex align-items-center"
+  },
+  {
+    "tag": "A",
+    "text": "Developer",
+    "href": "https://avionsoftware.in/",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "inline-flex align-items-center"
+  },
+  {
+    "tag": "A",
+    "text": "Contact us @Toll Free Number 15555",
+    "href": "tel:+15555",
+    "routerLink": null,
+    "disabled": false,
+    "cls": ""
+  },
+  {
+    "tag": "A",
+    "text": "Portal managed by Ministry of New and Renewable Energy, Government of India. Des",
+    "href": "https://avionsoftware.in/",
+    "routerLink": null,
+    "disabled": false,
+    "cls": "inline-flex align-items-center white-text"
+  }
+]
