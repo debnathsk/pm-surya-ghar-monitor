@@ -58,17 +58,50 @@ jobs:
         # runs `git clean -ffdx`, which would delete it from the repo
         # directory on every run. Both installs below are no-ops once
         # satisfied, so a steady-state run costs a couple of seconds.
+        #
+        # A self-hosted runner started as a launchd/systemd service does not
+        # inherit your shell PATH, so `python3` can resolve to an ancient
+        # system build. On macOS that is 3.9, which silently produced a 3.9
+        # virtualenv and sent Playwright off to download a second Chromium.
+        # Hence the explicit interpreter search and the hard version gate.
+        timeout-minutes: 8
         run: |
           set -euo pipefail
+
+          PY=""
+          for candidate in \
+            /opt/homebrew/bin/python3.13 /opt/homebrew/bin/python3.12 \
+            /usr/local/bin/python3.13 /usr/local/bin/python3.12 \
+            /usr/bin/python3.13 /usr/bin/python3.12 \
+            python3.13 python3.12 python3
+          do
+            path="$(command -v "$candidate" 2>/dev/null)" || continue
+            version="$("$path" -c 'import sys;print("%d%02d"%sys.version_info[:2])' 2>/dev/null)" || continue
+            if [ "$version" -ge 312 ]; then PY="$path"; break; fi
+          done
+
+          if [ -z "$PY" ]; then
+            echo "::error::No Python 3.12+ found on this runner. Install it, e.g. 'brew install python@3.12' or 'apt-get install python3.12-venv'."
+            exit 1
+          fi
+          echo "Using $PY ($("$PY" -V))"
+
           VENV="$HOME/.pmsg-venv"
-          if [ ! -x "$VENV/bin/python" ]; then
-            python3 -m venv "$VENV"
+          # Rebuild if the venv is missing or was built with an older Python.
+          if [ ! -x "$VENV/bin/python" ] || \
+             ! "$VENV/bin/python" -c 'import sys;sys.exit(0 if sys.version_info>=(3,12) else 1)' 2>/dev/null
+          then
+            echo "Creating a fresh virtualenv at $VENV"
+            rm -rf "$VENV"
+            "$PY" -m venv "$VENV"
             "$VENV/bin/pip" install --quiet --upgrade pip
           fi
+
           "$VENV/bin/pip" install --quiet -r requirements.txt
           "$VENV/bin/python" -m playwright install chromium
 
       - name: Run the availability check
+        timeout-minutes: 6
         env:
           # GitHub masks these in logs; src/logger.py scrubs them again.
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
