@@ -1,0 +1,16 @@
+{
+  "consecutive_failures": 0,
+  "last_build_fingerprint": null,
+  "last_close_alert_at": null,
+  "last_error_alert_at": null,
+  "last_evidence": {},
+  "last_open_alert_at": null,
+  "last_periodic_notification_at": null,
+  "last_status": null,
+  "last_status_since": null,
+  "last_successful_check_at": null,
+  "open_alert_episode": null,
+  "schema_version": 1,
+  "whatsapp_open_alert_pending": false,
+  "whatsapp_open_alert_sent_at": null
+}
