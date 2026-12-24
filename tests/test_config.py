@@ -6,7 +6,10 @@ come only from the environment, and no credential ever reaches a log line.
 
 import logging
 
+import pytest
+
 from src.config import Credentials, Settings
+from src.quiet_hours import QuietHours
 from src.logger import RedactingFilter
 
 
@@ -21,6 +24,41 @@ def test_the_shipped_config_repeats_the_opening_alert_fifty_times():
     settings = Settings.load()
 
     assert settings.telegram.opening_alert_repeat_count == 50
+
+
+def test_the_shipped_config_enables_night_mode_from_23_00_to_08_00():
+    settings = Settings.load()
+
+    assert settings.telegram.quiet_hours_enabled is True
+    # Strings, not ints: proves the YAML values are quoted ("23:00" unquoted
+    # would load as the integer 1380).
+    assert settings.telegram.quiet_hours_start == "23:00"
+    assert settings.telegram.quiet_hours_end == "08:00"
+
+
+def test_the_quiet_window_defaults_when_the_config_omits_it():
+    window = Settings.from_dict({}).telegram.quiet_window()
+
+    assert window == QuietHours.parse(True, "23:00", "08:00")
+
+
+def test_the_quiet_window_can_be_switched_off_in_config():
+    settings = Settings.from_dict(
+        {"notifications": {"telegram": {"quiet_hours_enabled": False}}}
+    )
+
+    assert settings.telegram.quiet_window().enabled is False
+
+
+def test_a_malformed_quiet_time_fails_at_load():
+    with pytest.raises(ValueError, match="'8am'"):
+        Settings.from_dict({"notifications": {"telegram": {"quiet_hours_start": "8am"}}})
+
+
+def test_an_unquoted_yaml_time_fails_at_load_instead_of_disabling_night_mode():
+    """PyYAML reads an unquoted 23:00 as the integer 1380."""
+    with pytest.raises(ValueError, match="1380"):
+        Settings.from_dict({"notifications": {"telegram": {"quiet_hours_start": 1380}}})
 
 
 def test_the_shipped_config_restricts_whatsapp_to_the_opening_event():

@@ -148,6 +148,44 @@ the whole point is redundancy, so one delivered message means you were
 actually notified, and a few dropped sends alongside it should not make the
 run look like a failure.
 
+### Night mode
+
+Between **23:00 and 08:00 IST** the routine messages are held so repeated
+updates do not wake you. The portal opening is the one thing worth waking
+for, so that always gets through.
+
+| Message | 23:00 to 08:00 | 08:00 to 23:00 |
+|---|---|---|
+| Opening alert (Telegram repeated, plus WhatsApp) | **Sent** | Sent |
+| Retry of a failed WhatsApp opening alert | **Sent** | Sent |
+| First-run "monitor is now running" | **Sent** | Sent |
+| 10-minute status update (CLOSED or OPEN) | Held | Sent |
+| Closing alert (open to closed) | Held | Sent |
+| Failure alert, recovery notice, redeploy notice | Held | Sent |
+
+Held is not lost. Checks keep running every 10 minutes all night, so
+detecting an opening is exactly as fast as by day. The monitor still records
+what it sees, but does not mark a held message as sent, so the first run at
+08:00 delivers it: a normal status update with the current counters, plus any
+failure alert or redeploy notice that came up overnight. If the portal closed
+overnight, that first run sends the real "closed again" alert, stamped with the
+time it actually closed, in place of the status update.
+
+A few details worth knowing:
+
+- The window includes 23:00 and excludes 08:00, and it wraps midnight.
+- While the portal stays open overnight there are no 10-minute reminders. The
+  burst when it first opened is the alert.
+- If the portal closes at night and reopens the same night, the reopening
+  alerts again.
+- The "monitor is now running" message only appears when the monitor has no
+  saved state. After the first run it will not repeat, so a night-mode
+  rollout on a monitor that is already running sends no confirmation.
+- Times are quoted strings in `config/settings.yaml`. An unquoted `23:00` is
+  read by YAML as the number 1380, and the loader rejects that with an error
+  instead of guessing. A malformed time fails when the config loads, never
+  silently at 23:00.
+
 ### Duplicate alert prevention
 
 Three mechanisms, layered:
@@ -483,6 +521,9 @@ worth knowing about:
 | `telegram.failure_cooldown_minutes` | `180` | Silence after a failure alert. |
 | `telegram.opening_alert_repeat_count` | `50` | How many times the opening alert is sent on Telegram. WhatsApp is never repeated, regardless of this value. |
 | `telegram.opening_alert_repeat_delay_seconds` | `1.0` | Pause between each repeat, to stay clear of Telegram's flood limits. |
+| `telegram.quiet_hours_enabled` | `true` | Night mode on or off. |
+| `telegram.quiet_hours_start` | `"23:00"` | Start of the quiet window, IST, quoted `HH:MM`. |
+| `telegram.quiet_hours_end` | `"08:00"` | End of the quiet window, IST, quoted `HH:MM`. Messages resume at this minute. |
 | `telegram.notify_on_build_change` | `true` | Heads-up when the portal front end is redeployed. Set `false` if it gets noisy. |
 | `whatsapp.enabled` | `true` | Set `false` to run Telegram-only. |
 | `state.backend` | `github` | `local` for a plain file. |

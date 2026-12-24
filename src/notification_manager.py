@@ -24,6 +24,7 @@ from typing import Any, Callable
 from . import messages
 from .models import CheckResult, PortalStatus
 from .notification_channel import DeliveryResult
+from .quiet_hours import QuietHours, is_quiet
 from .state_manager import MonitorState
 from .telegram_notifier import TelegramNotifier
 from .whatsapp_notifier import WhatsAppNotifier
@@ -56,6 +57,9 @@ class NotificationRules:
     # governed by Meta's template/quality policies, so sending it dozens of
     # times automatically risks the number being rate-limited or flagged.
     opening_alert_repeat_count: int = 1
+    # Night mode. Disabled by default so existing rule objects are unaffected.
+    # While quiet, routine messages are held; see plan_notifications.
+    quiet_hours: QuietHours = field(default_factory=QuietHours)
 
 
 @dataclass
@@ -102,10 +106,17 @@ def plan_notifications(
     plan = PlannedNotifications()
     parts: list[str] = []
 
+    # Night mode holds routine messages. "Held" is not "lost": while quiet the
+    # planner still records facts (status, failure counter, last successful
+    # check) but does not advance a notification timestamp, so the first run
+    # after the window sends what was held. Never held: the opening alert and
+    # its WhatsApp retry, and the first-run confirmation.
+    quiet = is_quiet(now, rules.quiet_hours)
+
     if result.status is PortalStatus.UNKNOWN:
-        _plan_unknown(result, new_state, now, rules, plan, parts)
+        _plan_unknown(result, new_state, now, rules, plan, parts, quiet)
     else:
-        _plan_known(result, state, new_state, now, rules, plan, parts)
+        _plan_known(result, state, new_state, now, rules, plan, parts, quiet)
 
     if parts:
         plan.telegram_text = "\n\n".join(parts)
@@ -120,11 +131,17 @@ def _plan_unknown(
     rules: NotificationRules,
     plan: PlannedNotifications,
     parts: list[str],
+    quiet: bool,
 ) -> None:
     """UNKNOWN never changes the confirmed status and never reaches WhatsApp."""
     new_state.consecutive_failures += 1
 
     if new_state.consecutive_failures < rules.failure_threshold:
+        return
+
+    if quiet:
+        # Held, not dropped: last_error_alert_at stays unset, so the first
+        # failing run after the window raises the alert.
         return
 
     since_last_alert = _minutes_since(new_state.last_error_alert_at, now)
@@ -149,6 +166,7 @@ def _plan_known(
     rules: NotificationRules,
     plan: PlannedNotifications,
     parts: list[str],
+    quiet: bool,
 ) -> None:
     status = result.status.value
     previous = old_state.last_status
@@ -156,7 +174,9 @@ def _plan_known(
 
     recovered = old_state.last_error_alert_at is not None
     new_state.consecutive_failures = 0
-    new_state.last_error_alert_at = None
+    # Keep the marker while the recovery notice is held, or it is lost.
+    if not (quiet and recovered):
+        new_state.last_error_alert_at = None
     new_state.last_successful_check_at = now.isoformat()
     new_state.last_status = status
 
@@ -172,17 +192,26 @@ def _plan_known(
 
     elif status != previous:
         new_state.last_status_since = now.isoformat()
-        new_state.last_periodic_notification_at = now.isoformat()
         if result.status is PortalStatus.OPEN:
+            new_state.last_periodic_notification_at = now.isoformat()
+            # Reopened: the opening alert supersedes any closing alert still owed.
+            new_state.close_alert_pending = False
             _arm_opening_alert(result, new_state, now, plan, parts, rules)
         else:
-            plan.events.append(NotificationEvent.CLOSING_ALERT)
-            parts.append(messages.closing_alert(now, result.evidence))
-            new_state.last_close_alert_at = now.isoformat()
             # A later reopening must be able to alert again, and a queued
-            # "it opened" message must not arrive after it closed.
+            # "it opened" message must not arrive after it closed. These are
+            # facts about the portal, so they are recorded even while quiet.
             new_state.open_alert_episode = None
             new_state.whatsapp_open_alert_pending = False
+            if quiet:
+                # Held, but owed: delivered by the first run after the window.
+                new_state.close_alert_pending = True
+            else:
+                new_state.close_alert_pending = False
+                new_state.last_periodic_notification_at = now.isoformat()
+                plan.events.append(NotificationEvent.CLOSING_ALERT)
+                parts.append(messages.closing_alert(now, result.evidence))
+                new_state.last_close_alert_at = now.isoformat()
 
     else:
         if result.status is PortalStatus.OPEN and new_state.whatsapp_open_alert_pending:
@@ -190,12 +219,27 @@ def _plan_known(
             # WhatsApp leg still needs delivering.
             plan.whatsapp_verified_at = messages.format_timestamp(now)
 
-        if recovered:
+        if recovered and not quiet:
             plan.events.append(NotificationEvent.RECOVERY)
             parts.append(messages.recovery(now, status))
 
+        owed_close = (
+            old_state.close_alert_pending
+            and result.status is PortalStatus.CLOSED
+            and not quiet
+        )
+        if owed_close:
+            # Report when the portal actually closed, not when we got around to
+            # saying so, and let this message stand in for the status update.
+            closed_at = _parse(old_state.last_status_since) or now
+            plan.events.append(NotificationEvent.CLOSING_ALERT)
+            parts.append(messages.closing_alert(closed_at, result.evidence))
+            new_state.close_alert_pending = False
+            new_state.last_close_alert_at = now.isoformat()
+            new_state.last_periodic_notification_at = now.isoformat()
+
         since_last = _minutes_since(old_state.last_periodic_notification_at, now)
-        if since_last is None or since_last >= interval:
+        if not quiet and not owed_close and (since_last is None or since_last >= interval):
             plan.events.append(NotificationEvent.PERIODIC_UPDATE)
             body = (
                 messages.open_status(now, result.evidence, interval)
@@ -205,7 +249,7 @@ def _plan_known(
             parts.append(body)
             new_state.last_periodic_notification_at = now.isoformat()
 
-    _plan_build_change(result, old_state, new_state, now, rules, plan, parts)
+    _plan_build_change(result, old_state, new_state, now, rules, plan, parts, quiet)
 
 
 def _arm_opening_alert(
@@ -236,16 +280,25 @@ def _plan_build_change(
     rules: NotificationRules,
     plan: PlannedNotifications,
     parts: list[str],
+    quiet: bool,
 ) -> None:
     current = result.evidence.get("build_fingerprint")
     if not current:
         return
-    new_state.last_build_fingerprint = current
 
     previous = old_state.last_build_fingerprint
-    if previous is None or previous == current:
+    announce = (
+        previous is not None
+        and previous != current
+        and rules.notify_on_build_change
+    )
+    if announce and quiet:
+        # Held: leave the old fingerprint so the first run after the window
+        # still sees a change and announces it.
         return
-    if not rules.notify_on_build_change:
+
+    new_state.last_build_fingerprint = current
+    if not announce:
         return
 
     plan.events.append(NotificationEvent.BUILD_CHANGED)

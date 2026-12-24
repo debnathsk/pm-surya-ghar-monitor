@@ -61,6 +61,20 @@ notifications:
     opening_alert_repeat_count: 50
     opening_alert_repeat_delay_seconds: 1.0
 
+    # Night mode. Between quiet_hours_start and quiet_hours_end (IST) the
+    # routine messages are held so repeated updates do not wake you: the
+    # 10-minute status, closing alert, failure alert, recovery notice and
+    # redeploy notice. Always delivered, day or night: the portal-opening
+    # alert (Telegram repeated, plus WhatsApp) and the first-run
+    # confirmation. Checks keep running all night, and held messages go out
+    # on the first run after the window ends.
+    #
+    # KEEP THESE QUOTED. YAML reads an unquoted 23:00 as the number 1380,
+    # which the loader rejects rather than guess.
+    quiet_hours_enabled: true
+    quiet_hours_start: "23:00"
+    quiet_hours_end: "08:00"
+
   whatsapp:
     enabled: true
     notify_on:

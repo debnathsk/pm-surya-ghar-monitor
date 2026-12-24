@@ -14,6 +14,8 @@ from typing import Any
 
 import yaml
 
+from .quiet_hours import QuietHours
+
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "settings.yaml"
 
 
@@ -48,6 +50,16 @@ class TelegramSettings:
     # template/quality policies.
     opening_alert_repeat_count: int = 50
     opening_alert_repeat_delay_seconds: float = 1.0
+    # Night mode: routine messages are held inside this window (IST).
+    # Times are quoted "HH:MM" strings; see QuietHours.parse.
+    quiet_hours_enabled: bool = True
+    quiet_hours_start: str = "23:00"
+    quiet_hours_end: str = "08:00"
+
+    def quiet_window(self) -> QuietHours:
+        return QuietHours.parse(
+            self.quiet_hours_enabled, self.quiet_hours_start, self.quiet_hours_end
+        )
 
 
 @dataclass
@@ -149,13 +161,17 @@ class Settings:
             monitoring.user_agent = " ".join(str(user_agent).split())
 
         notifications = raw.get("notifications") or {}
-        return cls(
+        settings = cls(
             monitoring=monitoring,
             telegram=_build(TelegramSettings, notifications.get("telegram")),
             whatsapp=_build(WhatsAppSettings, notifications.get("whatsapp")),
             state=_build(StateSettings, raw.get("state")),
             logging=_build(LoggingSettings, raw.get("logging")),
         )
+        # Fail at load, not at 23:00: a malformed or unquoted time must never
+        # leave night mode silently misconfigured.
+        settings.telegram.quiet_window()
+        return settings
 
 
 def _build(cls, data: dict[str, Any] | None):

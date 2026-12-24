@@ -24,6 +24,7 @@ from src.notification_manager import (
     plan_notifications,
 )
 from src.state_manager import MonitorState
+from src.quiet_hours import QuietHours
 
 IST = timezone(timedelta(hours=5, minutes=30))
 NOW = datetime(2026, 12, 23, 10, 0, 0, tzinfo=IST)
@@ -612,3 +613,312 @@ def test_opening_telegram_text_still_carries_an_audit_trail():
     actions, _ = plan(PortalStatus.OPEN, settled(PortalStatus.CLOSED))
 
     assert "main.AAA.js" in actions.telegram_text
+
+
+# --- night mode (quiet hours) ------------------------------------------------
+# Between 23:00 and 08:00 IST routine messages are held so repeated updates do
+# not wake the user. Held does not mean lost: the planner keeps recording
+# facts but does not advance the notification timestamps, so the first run
+# after the window sends what was held. Never held: the opening alert (and the
+# WhatsApp retry) and the first-run confirmation.
+
+NIGHT_RULES = NotificationRules(
+    periodic_interval_minutes=30,
+    failure_threshold=3,
+    failure_cooldown_minutes=180,
+    notify_on_build_change=True,
+    opening_alert_repeat_count=50,
+    quiet_hours=QuietHours.parse(True, "23:00", "08:00"),
+)
+NIGHT = datetime(2026, 12, 24, 2, 0, 0, tzinfo=IST)
+MORNING = datetime(2026, 12, 24, 8, 0, 0, tzinfo=IST)
+LATE_EVENING = datetime(2026, 12, 24, 22, 59, 0, tzinfo=IST)
+
+
+def settled_at(moment, status, last_periodic_minutes_ago=31):
+    """Like settled(), but relative to ``moment`` instead of NOW."""
+    return MonitorState(
+        last_status=status.value,
+        last_status_since=iso(moment - timedelta(minutes=600)),
+        last_successful_check_at=iso(moment - timedelta(minutes=10)),
+        last_periodic_notification_at=iso(
+            moment - timedelta(minutes=last_periodic_minutes_ago)
+        ),
+        last_build_fingerprint="main.AAA.js",
+        open_alert_episode="episode-1" if status is PortalStatus.OPEN else None,
+    )
+
+
+def night_plan(check, state, now=NIGHT, rules=NIGHT_RULES):
+    check = check if isinstance(check, CheckResult) else result(check)
+    return plan_notifications(check, state, now, rules)
+
+
+def test_a_due_status_update_is_held_at_night():
+    actions, _ = night_plan(PortalStatus.CLOSED, settled_at(NIGHT, PortalStatus.CLOSED))
+
+    assert actions.events == []
+    assert actions.telegram_text is None
+
+
+def test_a_held_status_update_does_not_advance_the_clock_so_it_sends_at_08_00():
+    before = settled_at(NIGHT, PortalStatus.CLOSED)
+    _, held = night_plan(PortalStatus.CLOSED, before)
+
+    assert held.last_periodic_notification_at == before.last_periodic_notification_at
+
+    actions, _ = night_plan(PortalStatus.CLOSED, held, now=MORNING)
+
+    assert NotificationEvent.PERIODIC_UPDATE in actions.events
+
+
+def test_an_open_portal_gets_no_routine_reminders_at_night():
+    """The 50x burst at the moment it opened is the alert, not a drip of updates."""
+    actions, _ = night_plan(PortalStatus.OPEN, settled_at(NIGHT, PortalStatus.OPEN))
+
+    assert actions.events == []
+    assert actions.telegram_text is None
+
+
+def test_the_opening_alert_is_never_held_at_night():
+    actions, _ = night_plan(
+        PortalStatus.OPEN, settled_at(NIGHT, PortalStatus.CLOSED, last_periodic_minutes_ago=1)
+    )
+
+    assert NotificationEvent.OPENING_ALERT in actions.events
+    assert actions.telegram_repeat == 50
+    assert actions.whatsapp_verified_at is not None
+
+
+def test_a_first_run_that_finds_the_portal_open_alerts_at_night():
+    actions, _ = night_plan(PortalStatus.OPEN, MonitorState())
+
+    assert NotificationEvent.OPENING_ALERT in actions.events
+    assert actions.whatsapp_verified_at is not None
+
+
+def test_a_first_run_at_night_still_confirms_the_monitor_is_running():
+    actions, _ = night_plan(PortalStatus.CLOSED, MonitorState())
+
+    assert actions.events == [NotificationEvent.INITIAL_STATUS]
+    assert "monitor is now running" in actions.telegram_text
+
+
+def test_a_pending_whatsapp_retry_is_still_sent_at_night():
+    state_in = settled_at(NIGHT, PortalStatus.OPEN, last_periodic_minutes_ago=1)
+    state_in.whatsapp_open_alert_pending = True
+
+    actions, _ = night_plan(PortalStatus.OPEN, state_in)
+
+    assert actions.whatsapp_verified_at is not None
+    assert actions.telegram_text is None
+
+
+def test_a_closing_alert_is_held_at_night_but_the_state_still_records_the_close():
+    state_in = settled_at(NIGHT, PortalStatus.OPEN, last_periodic_minutes_ago=1)
+    state_in.whatsapp_open_alert_pending = True
+
+    actions, state = night_plan(PortalStatus.CLOSED, state_in)
+
+    assert actions.telegram_text is None
+    assert actions.events == []
+    assert state.last_status == "CLOSED"
+    assert state.open_alert_episode is None
+    assert state.whatsapp_open_alert_pending is False
+    assert state.last_close_alert_at is None
+
+
+def test_a_portal_that_closes_and_reopens_the_same_night_alerts_again():
+    _, closed = night_plan(PortalStatus.CLOSED, settled_at(NIGHT, PortalStatus.OPEN))
+
+    actions, _ = night_plan(
+        PortalStatus.OPEN, closed, now=NIGHT + timedelta(minutes=30)
+    )
+
+    assert NotificationEvent.OPENING_ALERT in actions.events
+
+
+def test_a_failure_alert_is_held_at_night_and_sent_at_08_00():
+    state_in = settled_at(NIGHT, PortalStatus.CLOSED, last_periodic_minutes_ago=1)
+    state_in.consecutive_failures = 2
+
+    actions, held = night_plan(PortalStatus.UNKNOWN, state_in)
+
+    assert actions.events == []
+    assert held.last_error_alert_at is None
+    assert held.consecutive_failures == 3
+
+    actions, _ = night_plan(PortalStatus.UNKNOWN, held, now=MORNING)
+
+    assert NotificationEvent.FAILURE_ALERT in actions.events
+
+
+def test_a_recovery_notice_is_held_at_night_and_sent_at_08_00():
+    state_in = settled_at(NIGHT, PortalStatus.CLOSED, last_periodic_minutes_ago=1)
+    state_in.consecutive_failures = 5
+    state_in.last_error_alert_at = iso(NIGHT - timedelta(minutes=40))
+
+    actions, held = night_plan(PortalStatus.CLOSED, state_in)
+
+    assert actions.events == []
+    assert held.last_error_alert_at == state_in.last_error_alert_at
+    assert held.consecutive_failures == 0
+
+    actions, _ = night_plan(PortalStatus.CLOSED, held, now=MORNING)
+
+    assert NotificationEvent.RECOVERY in actions.events
+
+
+def test_a_redeploy_notice_is_held_at_night_and_sent_at_08_00():
+    state_in = settled_at(NIGHT, PortalStatus.CLOSED, last_periodic_minutes_ago=1)
+    redeployed = result(PortalStatus.CLOSED, build_fingerprint="main.BBB.js")
+
+    actions, held = night_plan(redeployed, state_in)
+
+    assert actions.events == []
+    assert held.last_build_fingerprint == "main.AAA.js"
+
+    actions, after = night_plan(redeployed, held, now=MORNING)
+
+    assert NotificationEvent.BUILD_CHANGED in actions.events
+    assert after.last_build_fingerprint == "main.BBB.js"
+
+
+def test_a_held_run_still_records_the_successful_check():
+    _, state = night_plan(PortalStatus.CLOSED, settled_at(NIGHT, PortalStatus.CLOSED))
+
+    assert state.last_successful_check_at == iso(NIGHT)
+    assert state.consecutive_failures == 0
+
+
+def test_a_disabled_window_holds_nothing():
+    actions, _ = night_plan(
+        PortalStatus.CLOSED, settled_at(NIGHT, PortalStatus.CLOSED), rules=RULES
+    )
+
+    assert NotificationEvent.PERIODIC_UPDATE in actions.events
+
+
+@pytest.mark.parametrize("moment", [MORNING, LATE_EVENING])
+def test_08_00_and_22_59_behave_as_by_day(moment):
+    actions, _ = night_plan(
+        PortalStatus.CLOSED, settled_at(moment, PortalStatus.CLOSED), now=moment
+    )
+
+    assert NotificationEvent.PERIODIC_UPDATE in actions.events
+
+
+# --- a closing alert held at night is owed, not dropped ----------------------
+# Final review finding: a quiet CLOSED transition used to record the close and
+# send nothing, and at 08:00 the status no longer differed from the stored one,
+# so the real "closed again" message was never sent. It is now carried in
+# close_alert_pending and delivered by the first run after the window.
+
+
+def night_close(state_in=None):
+    state_in = state_in or settled_at(NIGHT, PortalStatus.OPEN, last_periodic_minutes_ago=1)
+    return night_plan(PortalStatus.CLOSED, state_in)
+
+
+def test_a_quiet_close_marks_the_closing_alert_as_owed():
+    actions, state = night_close()
+
+    assert actions.telegram_text is None
+    assert state.close_alert_pending is True
+
+
+def test_a_closing_alert_held_at_night_is_sent_at_08_00():
+    _, owed = night_close()
+
+    actions, _ = night_plan(PortalStatus.CLOSED, owed, now=MORNING)
+
+    assert actions.events == [NotificationEvent.CLOSING_ALERT]
+    assert "CLOSED AGAIN" in actions.telegram_text
+
+
+def test_the_morning_closing_alert_reports_when_the_portal_actually_closed():
+    _, owed = night_close()
+
+    actions, _ = night_plan(PortalStatus.CLOSED, owed, now=MORNING)
+
+    assert "Detected at: 24 Dec 2026, 02:00 IST" in actions.telegram_text
+
+
+def test_the_morning_closing_alert_is_not_delayed_by_the_status_interval():
+    """Opened at 07:56 and closed at 07:58: the periodic clock is still fresh."""
+    fresh = settled_at(MORNING, PortalStatus.OPEN, last_periodic_minutes_ago=4)
+    close_at = datetime(2026, 12, 24, 7, 58, 0, tzinfo=IST)
+    _, owed = night_plan(PortalStatus.CLOSED, fresh, now=close_at)
+
+    actions, _ = night_plan(PortalStatus.CLOSED, owed, now=MORNING)
+
+    assert NotificationEvent.CLOSING_ALERT in actions.events
+
+
+def test_the_morning_closing_alert_replaces_the_status_update_that_run():
+    _, owed = night_close()
+
+    actions, state = night_plan(PortalStatus.CLOSED, owed, now=MORNING)
+
+    assert NotificationEvent.PERIODIC_UPDATE not in actions.events
+    assert state.close_alert_pending is False
+    assert state.last_close_alert_at == iso(MORNING)
+    assert state.last_periodic_notification_at == iso(MORNING)
+
+
+def test_the_owed_closing_alert_is_sent_once_not_on_every_morning_run():
+    _, owed = night_close()
+    _, sent = night_plan(PortalStatus.CLOSED, owed, now=MORNING)
+
+    actions, _ = night_plan(
+        PortalStatus.CLOSED, sent, now=MORNING + timedelta(minutes=10)
+    )
+
+    assert NotificationEvent.CLOSING_ALERT not in actions.events
+
+
+def test_the_owed_closing_alert_waits_through_further_quiet_runs():
+    _, owed = night_close()
+
+    actions, still_owed = night_plan(
+        PortalStatus.CLOSED, owed, now=NIGHT + timedelta(minutes=10)
+    )
+
+    assert actions.events == []
+    assert still_owed.close_alert_pending is True
+
+
+def test_reopening_cancels_the_owed_closing_alert():
+    """The 50x opening alert already told the user it is open again."""
+    _, owed = night_close()
+    reopened_at = NIGHT + timedelta(minutes=30)
+    actions, reopened = night_plan(PortalStatus.OPEN, owed, now=reopened_at)
+
+    assert NotificationEvent.OPENING_ALERT in actions.events
+    assert reopened.close_alert_pending is False
+
+    morning, _ = night_plan(PortalStatus.OPEN, reopened, now=MORNING)
+
+    assert NotificationEvent.CLOSING_ALERT not in morning.events
+
+
+def test_an_owed_closing_alert_survives_an_unknown_run_at_08_00():
+    _, owed = night_close()
+
+    actions, after = night_plan(PortalStatus.UNKNOWN, owed, now=MORNING)
+
+    assert NotificationEvent.CLOSING_ALERT not in actions.events
+    assert after.close_alert_pending is True
+
+
+def test_a_daytime_close_is_unchanged_and_never_leaves_an_owed_alert():
+    day_now = datetime(2026, 12, 24, 14, 0, 0, tzinfo=IST)
+
+    actions, state = night_plan(
+        PortalStatus.CLOSED,
+        settled_at(day_now, PortalStatus.OPEN, last_periodic_minutes_ago=1),
+        now=day_now,
+    )
+
+    assert actions.events == [NotificationEvent.CLOSING_ALERT]
+    assert state.close_alert_pending is False

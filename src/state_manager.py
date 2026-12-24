@@ -70,6 +70,12 @@ class MonitorState:
     # The WhatsApp leg is tracked separately so that a failed critical send
     # can be retried on the next run without resending the Telegram message.
     whatsapp_open_alert_pending: bool = False
+
+    # A closing alert held by night mode. The status change is recorded
+    # straight away, so by 08:00 the stored status already matches and the
+    # change would never be seen again. This marker carries the debt to the
+    # first run after the quiet window.
+    close_alert_pending: bool = False
     whatsapp_open_alert_sent_at: str | None = None
 
     last_evidence: dict[str, Any] = field(default_factory=dict)
