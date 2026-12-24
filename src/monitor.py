@@ -123,6 +123,7 @@ class Monitor:
             failure_cooldown_minutes=self.settings.telegram.failure_cooldown_minutes,
             notify_on_build_change=self.settings.telegram.notify_on_build_change,
             opening_alert_repeat_count=self.settings.telegram.opening_alert_repeat_count,
+            quiet_hours=self.settings.telegram.quiet_window(),
         )
 
     # -- the run -----------------------------------------------------------

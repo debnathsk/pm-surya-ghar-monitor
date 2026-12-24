@@ -452,3 +452,83 @@ def test_re_verification_is_skipped_when_the_portal_was_already_open(settings, t
     later.run_once()
 
     assert checker.call_count == 1
+
+
+# --- night mode ---------------------------------------------------------------
+# Run through the real Monitor with the shipped config (night mode 23:00 to
+# 08:00 IST) and a persistent store, the way separate scheduled runs behave.
+
+
+def day(hour, minute, day_of_month=23):
+    return datetime(2026, 12, day_of_month, hour, minute, tzinfo=IST)
+
+
+def test_a_routine_status_run_at_night_sends_nothing(settings, tmp_path):
+    store = LocalFileStateStore(tmp_path / "state.json")
+    build_monitor(settings, store, FakeChecker(observation()), now=day(22, 0))[0].run_once()
+
+    night, telegram, whatsapp = build_monitor(
+        settings, store, FakeChecker(observation()), now=day(2, 0, 24)
+    )
+    night.run_once()
+
+    assert telegram.sent == []
+    assert whatsapp.sent == []
+
+
+def test_an_opening_at_night_still_alerts_fifty_times_and_once_on_whatsapp(settings, tmp_path):
+    store = LocalFileStateStore(tmp_path / "state.json")
+    build_monitor(settings, store, FakeChecker(observation(closed=True)), now=day(22, 0))[0].run_once()
+
+    opening, telegram, whatsapp = build_monitor(
+        settings, store, FakeChecker(observation(closed=False)), now=day(2, 0, 24)
+    )
+    report = opening.run_once()
+
+    assert report.status is PortalStatus.OPEN
+    assert len(telegram.sent) == settings.telegram.opening_alert_repeat_count
+    assert len(whatsapp.sent) == 1
+
+
+def test_the_status_held_overnight_goes_out_on_the_first_run_after_08_00(settings, tmp_path):
+    store = LocalFileStateStore(tmp_path / "state.json")
+    build_monitor(settings, store, FakeChecker(observation()), now=day(22, 0))[0].run_once()
+
+    late, telegram_late, _ = build_monitor(
+        settings, store, FakeChecker(observation()), now=day(7, 50, 24)
+    )
+    late.run_once()
+    morning, telegram_morning, _ = build_monitor(
+        settings, store, FakeChecker(observation()), now=day(8, 0, 24)
+    )
+    morning.run_once()
+
+    assert telegram_late.sent == []
+    assert len(telegram_morning.sent) == 1
+    assert "NOT ACCEPTING NEW APPLICATIONS" in telegram_morning.sent[0]
+
+
+def test_the_very_first_run_at_night_confirms_the_monitor_is_running(settings, tmp_path):
+    store = LocalFileStateStore(tmp_path / "state.json")
+
+    monitor, telegram, whatsapp = build_monitor(
+        settings, store, FakeChecker(observation()), now=day(2, 0, 24)
+    )
+    monitor.run_once()
+
+    assert len(telegram.sent) == 1
+    assert "monitor is now running" in telegram.sent[0]
+    assert whatsapp.sent == []
+
+
+def test_night_mode_can_be_switched_off_in_config(settings, tmp_path):
+    settings.telegram.quiet_hours_enabled = False
+    store = LocalFileStateStore(tmp_path / "state.json")
+    build_monitor(settings, store, FakeChecker(observation()), now=day(1, 0, 24))[0].run_once()
+
+    later, telegram, _ = build_monitor(
+        settings, store, FakeChecker(observation()), now=day(1, 35, 24)
+    )
+    later.run_once()
+
+    assert len(telegram.sent) == 1
