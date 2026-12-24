@@ -5,7 +5,7 @@
   "last_error_alert_at": null,
   "last_evidence": {
     "announcements_count": 29,
-    "application_count": 9614017,
+    "application_count": 9632695,
     "build_fingerprint": "main.7807b3287934c56d.js",
     "closure_signals": [
       "home_marquee",
@@ -16,8 +16,8 @@
     "consumer_reachable": true,
     "home_error": null,
     "home_reachable": true,
-    "household_count": 7513613,
-    "installation_count": 6403652,
+    "household_count": 7543689,
+    "installation_count": 6431023,
     "matched_text": [
       "Portal is now closed for accepting new Applications. Once the slots are available, notification will be published.",
       "Portal is now closed for accepting new Applications. Once the slots are available, notification will be published.",
@@ -29,10 +29,10 @@
     "registration_form_complete": true
   },
   "last_open_alert_at": null,
-  "last_periodic_notification_at": "2026-12-24T01:01:36.995040+05:30",
+  "last_periodic_notification_at": "2026-12-24T09:00:00.786199+05:30",
   "last_status": "CLOSED",
   "last_status_since": "2026-12-23T11:17:10.135634+05:30",
-  "last_successful_check_at": "2026-12-24T01:01:36.995040+05:30",
+  "last_successful_check_at": "2026-12-24T09:00:00.786199+05:30",
   "open_alert_episode": null,
   "schema_version": 1,
   "whatsapp_open_alert_pending": false,
