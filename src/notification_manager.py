@@ -194,6 +194,8 @@ def _plan_known(
         new_state.last_status_since = now.isoformat()
         if result.status is PortalStatus.OPEN:
             new_state.last_periodic_notification_at = now.isoformat()
+            # Reopened: the opening alert supersedes any closing alert still owed.
+            new_state.close_alert_pending = False
             _arm_opening_alert(result, new_state, now, plan, parts, rules)
         else:
             # A later reopening must be able to alert again, and a queued
@@ -201,7 +203,11 @@ def _plan_known(
             # facts about the portal, so they are recorded even while quiet.
             new_state.open_alert_episode = None
             new_state.whatsapp_open_alert_pending = False
-            if not quiet:
+            if quiet:
+                # Held, but owed: delivered by the first run after the window.
+                new_state.close_alert_pending = True
+            else:
+                new_state.close_alert_pending = False
                 new_state.last_periodic_notification_at = now.isoformat()
                 plan.events.append(NotificationEvent.CLOSING_ALERT)
                 parts.append(messages.closing_alert(now, result.evidence))
@@ -217,8 +223,23 @@ def _plan_known(
             plan.events.append(NotificationEvent.RECOVERY)
             parts.append(messages.recovery(now, status))
 
+        owed_close = (
+            old_state.close_alert_pending
+            and result.status is PortalStatus.CLOSED
+            and not quiet
+        )
+        if owed_close:
+            # Report when the portal actually closed, not when we got around to
+            # saying so, and let this message stand in for the status update.
+            closed_at = _parse(old_state.last_status_since) or now
+            plan.events.append(NotificationEvent.CLOSING_ALERT)
+            parts.append(messages.closing_alert(closed_at, result.evidence))
+            new_state.close_alert_pending = False
+            new_state.last_close_alert_at = now.isoformat()
+            new_state.last_periodic_notification_at = now.isoformat()
+
         since_last = _minutes_since(old_state.last_periodic_notification_at, now)
-        if not quiet and (since_last is None or since_last >= interval):
+        if not quiet and not owed_close and (since_last is None or since_last >= interval):
             plan.events.append(NotificationEvent.PERIODIC_UPDATE)
             body = (
                 messages.open_status(now, result.evidence, interval)

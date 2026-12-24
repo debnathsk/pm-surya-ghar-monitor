@@ -532,3 +532,21 @@ def test_night_mode_can_be_switched_off_in_config(settings, tmp_path):
     later.run_once()
 
     assert len(telegram.sent) == 1
+
+
+def test_a_close_held_overnight_is_announced_on_the_first_run_after_08_00(settings, tmp_path):
+    store = LocalFileStateStore(tmp_path / "state.json")
+    build_monitor(settings, store, FakeChecker(observation(closed=False)), now=day(22, 0))[0].run_once()
+
+    closing, telegram_night, _ = build_monitor(
+        settings, store, FakeChecker(observation(closed=True)), now=day(3, 0, 24)
+    )
+    closing.run_once()
+    morning, telegram_morning, _ = build_monitor(
+        settings, store, FakeChecker(observation(closed=True)), now=day(8, 0, 24)
+    )
+    morning.run_once()
+
+    assert telegram_night.sent == []
+    assert len(telegram_morning.sent) == 1
+    assert "CLOSED AGAIN" in telegram_morning.sent[0]

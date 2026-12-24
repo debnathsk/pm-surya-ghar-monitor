@@ -254,3 +254,10 @@ def test_ensure_branch_creates_an_orphan_branch_when_missing():
     assert commit_call["kwargs"]["json"]["parents"] == []
     ref_call = next(c for c in session.calls if c["url"].endswith("/git/refs"))
     assert ref_call["kwargs"]["json"] == {"ref": "refs/heads/monitor-state", "sha": "commit1"}
+
+
+def test_state_saved_before_the_owed_closing_alert_existed_loads_as_not_owed():
+    """The monitor-state branch already holds state written by older code."""
+    restored = MonitorState.from_dict({"last_status": "CLOSED"})
+
+    assert restored.close_alert_pending is False

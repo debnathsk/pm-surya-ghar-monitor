@@ -806,3 +806,119 @@ def test_08_00_and_22_59_behave_as_by_day(moment):
     )
 
     assert NotificationEvent.PERIODIC_UPDATE in actions.events
+
+
+# --- a closing alert held at night is owed, not dropped ----------------------
+# Final review finding: a quiet CLOSED transition used to record the close and
+# send nothing, and at 08:00 the status no longer differed from the stored one,
+# so the real "closed again" message was never sent. It is now carried in
+# close_alert_pending and delivered by the first run after the window.
+
+
+def night_close(state_in=None):
+    state_in = state_in or settled_at(NIGHT, PortalStatus.OPEN, last_periodic_minutes_ago=1)
+    return night_plan(PortalStatus.CLOSED, state_in)
+
+
+def test_a_quiet_close_marks_the_closing_alert_as_owed():
+    actions, state = night_close()
+
+    assert actions.telegram_text is None
+    assert state.close_alert_pending is True
+
+
+def test_a_closing_alert_held_at_night_is_sent_at_08_00():
+    _, owed = night_close()
+
+    actions, _ = night_plan(PortalStatus.CLOSED, owed, now=MORNING)
+
+    assert actions.events == [NotificationEvent.CLOSING_ALERT]
+    assert "CLOSED AGAIN" in actions.telegram_text
+
+
+def test_the_morning_closing_alert_reports_when_the_portal_actually_closed():
+    _, owed = night_close()
+
+    actions, _ = night_plan(PortalStatus.CLOSED, owed, now=MORNING)
+
+    assert "Detected at: 24 Dec 2026, 02:00 IST" in actions.telegram_text
+
+
+def test_the_morning_closing_alert_is_not_delayed_by_the_status_interval():
+    """Opened at 07:56 and closed at 07:58: the periodic clock is still fresh."""
+    fresh = settled_at(MORNING, PortalStatus.OPEN, last_periodic_minutes_ago=4)
+    close_at = datetime(2026, 12, 24, 7, 58, 0, tzinfo=IST)
+    _, owed = night_plan(PortalStatus.CLOSED, fresh, now=close_at)
+
+    actions, _ = night_plan(PortalStatus.CLOSED, owed, now=MORNING)
+
+    assert NotificationEvent.CLOSING_ALERT in actions.events
+
+
+def test_the_morning_closing_alert_replaces_the_status_update_that_run():
+    _, owed = night_close()
+
+    actions, state = night_plan(PortalStatus.CLOSED, owed, now=MORNING)
+
+    assert NotificationEvent.PERIODIC_UPDATE not in actions.events
+    assert state.close_alert_pending is False
+    assert state.last_close_alert_at == iso(MORNING)
+    assert state.last_periodic_notification_at == iso(MORNING)
+
+
+def test_the_owed_closing_alert_is_sent_once_not_on_every_morning_run():
+    _, owed = night_close()
+    _, sent = night_plan(PortalStatus.CLOSED, owed, now=MORNING)
+
+    actions, _ = night_plan(
+        PortalStatus.CLOSED, sent, now=MORNING + timedelta(minutes=10)
+    )
+
+    assert NotificationEvent.CLOSING_ALERT not in actions.events
+
+
+def test_the_owed_closing_alert_waits_through_further_quiet_runs():
+    _, owed = night_close()
+
+    actions, still_owed = night_plan(
+        PortalStatus.CLOSED, owed, now=NIGHT + timedelta(minutes=10)
+    )
+
+    assert actions.events == []
+    assert still_owed.close_alert_pending is True
+
+
+def test_reopening_cancels_the_owed_closing_alert():
+    """The 50x opening alert already told the user it is open again."""
+    _, owed = night_close()
+    reopened_at = NIGHT + timedelta(minutes=30)
+    actions, reopened = night_plan(PortalStatus.OPEN, owed, now=reopened_at)
+
+    assert NotificationEvent.OPENING_ALERT in actions.events
+    assert reopened.close_alert_pending is False
+
+    morning, _ = night_plan(PortalStatus.OPEN, reopened, now=MORNING)
+
+    assert NotificationEvent.CLOSING_ALERT not in morning.events
+
+
+def test_an_owed_closing_alert_survives_an_unknown_run_at_08_00():
+    _, owed = night_close()
+
+    actions, after = night_plan(PortalStatus.UNKNOWN, owed, now=MORNING)
+
+    assert NotificationEvent.CLOSING_ALERT not in actions.events
+    assert after.close_alert_pending is True
+
+
+def test_a_daytime_close_is_unchanged_and_never_leaves_an_owed_alert():
+    day_now = datetime(2026, 12, 24, 14, 0, 0, tzinfo=IST)
+
+    actions, state = night_plan(
+        PortalStatus.CLOSED,
+        settled_at(day_now, PortalStatus.OPEN, last_periodic_minutes_ago=1),
+        now=day_now,
+    )
+
+    assert actions.events == [NotificationEvent.CLOSING_ALERT]
+    assert state.close_alert_pending is False

@@ -167,7 +167,9 @@ Held is not lost. Checks keep running every 10 minutes all night, so
 detecting an opening is exactly as fast as by day. The monitor still records
 what it sees, but does not mark a held message as sent, so the first run at
 08:00 delivers it: a normal status update with the current counters, plus any
-failure alert or redeploy notice that came up overnight.
+failure alert or redeploy notice that came up overnight. If the portal closed
+overnight, that first run sends the real "closed again" alert, stamped with the
+time it actually closed, in place of the status update.
 
 A few details worth knowing:
 
