@@ -84,3 +84,36 @@ def test_a_non_string_time_raises():
     """Unquoted 23:00 in YAML loads as the integer 1380."""
     with pytest.raises(ValueError, match="1380"):
         QuietHours.parse(True, 1380, "08:00")
+
+
+# --- naive datetimes ---------------------------------------------------------
+# A datetime with no timezone is read by Python as the host machine's local
+# time, so the window would silently shift on any machine not set to IST (a UTC
+# server, a Mac that changed timezone). Refuse it instead of guessing.
+
+
+def test_a_naive_datetime_is_rejected_when_night_mode_is_on():
+    with pytest.raises(ValueError, match="timezone-aware"):
+        is_quiet(datetime(2026, 12, 24, 2, 0), WINDOW)
+
+
+def test_the_naive_datetime_error_names_the_problem():
+    with pytest.raises(ValueError, match="naive"):
+        is_quiet(datetime(2026, 12, 24, 2, 0), WINDOW)
+
+
+def test_a_disabled_window_does_not_care_about_naive_datetimes():
+    """Night mode off must never be able to fail a run."""
+    window = QuietHours.parse(False, "23:00", "08:00")
+
+    assert is_quiet(datetime(2026, 12, 24, 2, 0), window) is False
+
+
+def test_a_window_with_equal_start_and_end_does_not_care_either():
+    window = QuietHours.parse(True, "08:00", "08:00")
+
+    assert is_quiet(datetime(2026, 12, 24, 2, 0), window) is False
+
+
+def test_an_aware_datetime_in_ist_is_still_accepted():
+    assert is_quiet(datetime(2026, 12, 24, 2, 0, tzinfo=IST), WINDOW) is True

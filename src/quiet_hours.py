@@ -56,6 +56,16 @@ def is_quiet(now: datetime, window: QuietHours) -> bool:
     if not window.enabled or window.start == window.end:
         return False
 
+    # A naive datetime would be read as the host machine's local time, so the
+    # window would silently shift on any machine not set to IST. The monitor's
+    # own clock is always aware; refuse anything else rather than guess.
+    if now.tzinfo is None or now.utcoffset() is None:
+        raise ValueError(
+            "is_quiet needs a timezone-aware datetime, got a naive one "
+            f"({now.isoformat()}); a naive time would be read as the machine's "
+            "local time"
+        )
+
     local = now.astimezone(IST).time()
     if window.start < window.end:
         return window.start <= local < window.end
