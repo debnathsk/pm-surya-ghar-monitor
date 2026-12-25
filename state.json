@@ -21,17 +21,17 @@
       "PMSG:MBY PM Surya Ghar Muft Bijli Yojana: New applications paused, MNRE taking steps to remove stagnant applications to provide space for applicants. <a href=\"https://www.pib.gov.in/PressReleasePage.aspx?PRID=2351419&V=8&reg=48&lang=2\" target=\"_blank\">Click here</a>",
       "Portal is now closed for accepting new Applications. Once the slots are available, notification will be published."
     ],
-    "menu_rendered": false,
+    "menu_rendered": true,
     "missing_markers": [
-      "home_menu_rendered"
+      "registration_form_complete"
     ],
-    "registration_form_complete": true
+    "registration_form_complete": false
   },
   "last_open_alert_at": null,
-  "last_periodic_notification_at": "2026-12-25T18:16:41.276610+05:30",
+  "last_periodic_notification_at": "2026-12-25T18:27:21.965074+05:30",
   "last_status": "CLOSED",
   "last_status_since": "2026-12-23T11:17:10.135634+05:30",
-  "last_successful_check_at": "2026-12-25T18:16:41.276610+05:30",
+  "last_successful_check_at": "2026-12-25T18:27:21.965074+05:30",
   "open_alert_episode": null,
   "schema_version": 1,
   "whatsapp_open_alert_pending": false,
