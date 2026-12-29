@@ -1,6 +1,6 @@
 {
   "close_alert_pending": false,
-  "consecutive_failures": 1,
+  "consecutive_failures": 2,
   "last_build_fingerprint": "main.462a8c2b38c877f1.js",
   "last_close_alert_at": null,
   "last_error_alert_at": null,
