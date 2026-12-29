@@ -7,7 +7,7 @@
   "last_evidence": {
     "announcements_count": 30,
     "application_count": 9725087,
-    "build_fingerprint": "main.462a8c2b38c877f1.js",
+    "build_fingerprint": "main.8c636bc2c97c8422.js",
     "closure_signals": [
       "announcements"
     ],
@@ -29,7 +29,7 @@
   "last_periodic_notification_at": "2026-12-29T22:53:56.843078+05:30",
   "last_status": "CLOSED",
   "last_status_since": "2026-12-23T11:17:10.135634+05:30",
-  "last_successful_check_at": "2026-12-29T23:35:41.189368+05:30",
+  "last_successful_check_at": "2026-12-29T23:46:04.304023+05:30",
   "open_alert_episode": null,
   "schema_version": 1,
   "whatsapp_open_alert_pending": false,
