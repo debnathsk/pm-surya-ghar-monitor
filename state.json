@@ -6,7 +6,7 @@
   "last_error_alert_at": null,
   "last_evidence": {
     "announcements_count": 30,
-    "application_count": 9725087,
+    "application_count": null,
     "build_fingerprint": "main.462a8c2b38c877f1.js",
     "closure_signals": [
       "announcements"
@@ -15,8 +15,8 @@
     "consumer_reachable": true,
     "home_error": null,
     "home_reachable": true,
-    "household_count": 7667252,
-    "installation_count": 6543832,
+    "household_count": null,
+    "installation_count": null,
     "matched_text": [
       "PMSG:MBY PM Surya Ghar Muft Bijli Yojana: New applications paused, MNRE taking steps to remove stagnant applications to provide space for applicants. <a href=\"https://www.pib.gov.in/PressReleasePage.aspx?PRID=2351419&V=8&reg=48&lang=2\" target=\"_blank\">Click here</a>",
       "Portal is now closed for accepting new Applications. Once the slots are available, notification will be published."
@@ -24,15 +24,15 @@
     "menu_rendered": false,
     "missing_markers": [
       "home_menu_rendered",
-      "registration_form_complete"
+      "dashboard_counters"
     ],
-    "registration_form_complete": false
+    "registration_form_complete": true
   },
   "last_open_alert_at": null,
   "last_periodic_notification_at": "2026-12-28T22:55:29.020902+05:30",
   "last_status": "CLOSED",
   "last_status_since": "2026-12-23T11:17:10.135634+05:30",
-  "last_successful_check_at": "2026-12-29T07:07:04.172858+05:30",
+  "last_successful_check_at": "2026-12-29T07:17:56.196652+05:30",
   "open_alert_episode": null,
   "schema_version": 1,
   "whatsapp_open_alert_pending": false,
