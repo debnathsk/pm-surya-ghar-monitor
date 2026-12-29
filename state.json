@@ -1,6 +1,6 @@
 {
   "close_alert_pending": false,
-  "consecutive_failures": 3,
+  "consecutive_failures": 4,
   "last_build_fingerprint": "main.462a8c2b38c877f1.js",
   "last_close_alert_at": null,
   "last_error_alert_at": "2026-12-29T20:12:05.221275+05:30",
@@ -9,8 +9,8 @@
     "application_count": null,
     "build_fingerprint": "main.462a8c2b38c877f1.js",
     "closure_signals": [],
-    "consumer_error": null,
-    "consumer_reachable": true,
+    "consumer_error": "TimeoutError: Page.wait_for_function: Timeout 75000ms exceeded.",
+    "consumer_reachable": false,
     "home_error": null,
     "home_reachable": true,
     "household_count": null,
@@ -18,6 +18,7 @@
     "matched_text": [],
     "menu_rendered": false,
     "missing_markers": [
+      "consumer_reachable",
       "home_menu_rendered",
       "announcements_present",
       "dashboard_counters",
